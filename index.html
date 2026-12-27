@@ -1917,6 +1917,69 @@ const speedButtons = SPEEDS.map((s) => {
 });
 speedButtons[2].classList.add('on');
 
+// ---------------------------------------------------------------- cinematic tour
+// tour mode flies the camera past the landmarks, one after another; any
+// grab of the mouse or turn of the wheel hands the city back to the viewer
+const TOUR_WAYS = [
+  { pos: new THREE.Vector3(95, 155, 115), look: new THREE.Vector3(0, 118, 0) },    // the crown
+  { pos: new THREE.Vector3(-38, 132, 42), look: new THREE.Vector3(0, 128, 0) },    // the rim pod
+  { pos: new THREE.Vector3(48, 104, -50), look: new THREE.Vector3(20, 96, -18) },  // the tesla coil
+  { pos: new THREE.Vector3(88, 36, 58), look: new THREE.Vector3(52, 24, 22) },     // night district
+  { pos: new THREE.Vector3(34, 52, 74), look: new THREE.Vector3(0, 12, 0) },       // the plaza
+  { pos: new THREE.Vector3(230, 170, 230), look: new THREE.Vector3(0, 46, 0) },    // the whole city
+];
+const TOUR_FLY = 6, TOUR_HOLD = 2.5;
+const tour = {
+  on: false, idx: 0, t: 0, phase: 'move',
+  fromPos: new THREE.Vector3(), fromLook: new THREE.Vector3(),
+};
+const _tourLook = new THREE.Vector3();
+const tourBtn = document.createElement('button');
+tourBtn.textContent = 'tour';
+tourBtn.addEventListener('click', () => (tour.on ? tourEnd() : tourStart()));
+speedsEl.appendChild(tourBtn);
+
+function tourStart() {
+  tour.on = true;
+  tour.idx = 0;
+  tour.t = 0;
+  tour.phase = 'move';
+  tour.fromPos.copy(camera.position);
+  tour.fromLook.copy(controls.target);
+  controls.enabled = false;
+  intro = false;
+  tourBtn.classList.add('on');
+}
+function tourEnd() {
+  tour.on = false;
+  controls.enabled = true;
+  tourBtn.classList.remove('on');
+}
+function updateTour(dt) {
+  if (!tour.on) return;
+  const wp = TOUR_WAYS[tour.idx];
+  tour.t += dt;
+  if (tour.phase === 'move') {
+    const k = Math.min(1, tour.t / TOUR_FLY);
+    const e = k * k * (3 - 2 * k);                 // smoothstep in and out
+    camera.position.lerpVectors(tour.fromPos, wp.pos, e);
+    _tourLook.lerpVectors(tour.fromLook, wp.look, e);
+    if (k >= 1) { tour.phase = 'hold'; tour.t = 0; }
+  } else {
+    _tourLook.copy(wp.look);
+    if (tour.t >= TOUR_HOLD) {
+      tour.idx = (tour.idx + 1) % TOUR_WAYS.length;
+      tour.fromPos.copy(camera.position);
+      tour.fromLook.copy(_tourLook);
+      tour.phase = 'move';
+      tour.t = 0;
+    }
+  }
+  controls.target.copy(_tourLook);
+}
+renderer.domElement.addEventListener('pointerdown', () => { if (tour.on) tourEnd(); });
+renderer.domElement.addEventListener('wheel', () => { if (tour.on) tourEnd(); }, { passive: true });
+
 function phaseName(h) {
   if (h < 5.5) return 'night';
   if (h < 7.5) return 'dawn';
@@ -1984,6 +2047,7 @@ function animate() {
   scene.updateMatrixWorld();
   updateLife();
   updateHud();
+  updateTour(dt);
   if (intro) {
     const a = clock.elapsedTime * 0.05;
     camera.position.x = Math.cos(a) * 260;

@@ -1029,6 +1029,134 @@ function updateLife() {
   }
 }
 
+// ---------------------------------------------------------------- sky, stars, day/night
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  fog: false,
+  uniforms: {
+    uDayTop: { value: new THREE.Color(0x3a76c2) },
+    uDayBot: { value: new THREE.Color(0xc2d8e8) },
+    uNightTop: { value: new THREE.Color(0x04060d) },
+    uNightBot: { value: new THREE.Color(0x0d1524) },
+    uDusk: { value: new THREE.Color(0xe07038) },
+    uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+    uDayness: { value: 1 },
+    uDuskAmt: { value: 0 },
+  },
+  vertexShader: /* glsl */`
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: /* glsl */`
+    varying vec3 vDir;
+    uniform vec3 uDayTop, uDayBot, uNightTop, uNightBot, uDusk;
+    uniform vec3 uSunDir;
+    uniform float uDayness, uDuskAmt;
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = clamp(d.y, -0.15, 1.0);
+      vec3 day = mix(uDayBot, uDayTop, pow(max(h, 0.0), 0.62));
+      vec3 night = mix(uNightBot, uNightTop, pow(max(h, 0.0), 0.7));
+      vec3 col = mix(night, day, uDayness);
+      float band = (1.0 - abs(h)) * max(dot(d, normalize(uSunDir)), 0.0);
+      col = mix(col, uDusk, clamp(band, 0.0, 1.0) * uDuskAmt * 0.85);
+      float s = max(dot(d, normalize(uSunDir)), 0.0);
+      col += vec3(1.0, 0.75, 0.45) * pow(s, 220.0) * 1.2 * uDayness;
+      col += vec3(1.0, 0.6, 0.3) * pow(s, 24.0) * 0.25 * (0.3 + uDayness);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(2200, 32, 20), skyMat);
+scene.add(sky);
+
+let stars;
+const starMat = new THREE.PointsMaterial({
+  color: 0xcdd8ff, size: 2.1, sizeAttenuation: false,
+  transparent: true, opacity: 0, fog: false, depthWrite: false,
+});
+{
+  const N = 900;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const th = rng() * Math.PI * 2;
+    const y = Math.pow(rng(), 0.55);            // bias toward the upper hemisphere
+    const rxz = Math.sqrt(1 - y * y);
+    pos[i * 3] = Math.cos(th) * rxz * 2050;
+    pos[i * 3 + 1] = y * 2050;
+    pos[i * 3 + 2] = Math.sin(th) * rxz * 2050;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  stars = new THREE.Points(g, starMat);
+  scene.add(stars);
+}
+
+const moonDisc = new THREE.Mesh(
+  new THREE.SphereGeometry(30, 20, 16),
+  new THREE.MeshBasicMaterial({ color: 0xe8ecf2, transparent: true, opacity: 0, fog: false })
+);
+scene.add(moonDisc);
+
+// one function drives the whole cycle from the sim clock
+const _dayFog = new THREE.Color(0x9fb6c9);
+const _nightFog = new THREE.Color(0x0a0e16);
+const _duskFog = new THREE.Color(0xc4643c);
+const _dayHemi = new THREE.Color(0x9db4d6);
+const _nightHemi = new THREE.Color(0x16203a);
+const _sunWarm = new THREE.Color(0xff8a3d);
+const _sunNoon = new THREE.Color(0xfff2dd);
+
+function updateDayNight() {
+  const t = simTime();
+  const th = ((t - 6) / 24) * Math.PI * 2;      // sunrise east at 06:00
+  const len = Math.hypot(Math.cos(th), Math.sin(th), 0.32);
+  const dx = Math.cos(th) / len, dy = Math.sin(th) / len, dz = 0.32 / len;
+
+  sun.position.set(dx * 420, dy * 420, dz * 420);
+  const el = dy;
+  const dayness = THREE.MathUtils.smoothstep(el, -0.06, 0.24);
+  nightFactor = 1 - dayness;
+  const duskAmt = Math.max(0, 1 - Math.abs(el) / 0.28);
+
+  sun.intensity = 2.5 * Math.pow(Math.max(el, 0), 0.6);
+  sun.visible = el > -0.02;
+  sun.color.lerpColors(_sunWarm, _sunNoon, THREE.MathUtils.clamp(el * 2.2, 0, 1));
+
+  moon.position.set(-dx * 420, -dy * 420, -dz * 420);
+  moon.intensity = 0.5 * Math.max(0, -el + 0.05);
+
+  hemi.intensity = 0.14 + 0.42 * dayness;
+  hemi.color.lerpColors(_nightHemi, _dayHemi, dayness);
+
+  scene.fog.color.lerpColors(_nightFog, _dayFog, dayness);
+  scene.fog.color.lerp(_duskFog, duskAmt * 0.45);
+
+  skyMat.uniforms.uSunDir.value.set(dx, dy, dz);
+  skyMat.uniforms.uDayness.value = dayness;
+  skyMat.uniforms.uDuskAmt.value = duskAmt;
+
+  starMat.opacity = nightFactor * 0.9;
+  stars.rotation.y = machineTime * 0.000004;
+
+  moonDisc.position.set(-dx * 1900, -dy * 1900, -dz * 1900);
+  moonDisc.material.opacity = nightFactor;
+  moonDisc.visible = nightFactor > 0.02;
+
+  // ignition: every artificial light reads nightFactor
+  for (const m of IGNITE.signs) m.emissiveIntensity = 1.7 * nightFactor;
+  for (const m of IGNITE.neon) m.emissiveIntensity = 2.6 * nightFactor;
+  IGNITE.window.emissiveIntensity = 1.5 * nightFactor;
+  IGNITE.lamp.emissiveIntensity = 2.8 * nightFactor;
+  IGNITE.head.emissiveIntensity = 3.4 * nightFactor;
+  IGNITE.grid.emissiveIntensity = 1.6 * nightFactor;
+  const beaconMat = crown.userData.beacon.material;
+  beaconMat.emissiveIntensity =
+    nightFactor * (1.6 + 1.4 * Math.pow(Math.sin(machineTime * 0.5), 2));
+}
+
 // ---------------------------------------------------------------- simulation clock
 // machineTime is the one clock of the city: gears, vehicles and people all
 // read from it, and the time of day is derived from it. Pause freezes all.
@@ -1118,6 +1246,7 @@ function animate() {
   wheelPod.position.set(Math.cos(wa) * 30, Math.sin(wa) * 30, 0);
   wheelPod.rotation.z = wa - Math.PI / 2;
 
+  updateDayNight();
   // refresh world matrices once, then place the instanced life on them
   scene.updateMatrixWorld();
   updateLife();

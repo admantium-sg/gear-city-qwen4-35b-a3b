@@ -170,7 +170,7 @@ Twenty additions on top of the base city. Each one is a small, self-contained
 system; every box is ticked when the feature is built and merged. The whole
 set keeps the constraints of section 2: one file, no assets, no build step.
 
-- [ ] **F1 · Weather cycle** — the sky cycles through clear, rain, fog and
+- [x] **F1 · Weather cycle** — the sky cycles through clear, rain, fog and
   snow every few sim hours; rain and snow fall as instanced particles, fog
   pulls the horizon in.
 - [ ] **F2 · Wet streets** — while it rains the road surfaces and the gear

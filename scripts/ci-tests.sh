@@ -45,6 +45,29 @@ for (const [, ref] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
 }
 NODE
 
+node <<'NODE' || failed=1
+const fs = require("node:fs");
+const html = fs.readFileSync("index.html", "utf8");
+
+// every element the script reads has to exist in the markup
+const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+for (const [, id] of html.matchAll(/getElementById\('([^']+)'\)/g)) {
+  if (!ids.has(id)) {
+    console.error(`the script reads #${id}, which the page does not have`);
+    process.exit(1);
+  }
+}
+
+// the spec keeps the list of the new features in step with the build
+const spec = fs.readFileSync("SPEC.md", "utf8");
+const section = spec.split("## 9. New Features")[1] || "";
+const done = (section.match(/- \[x\]/g) || []).length;
+if (done !== 20) {
+  console.error(`the spec lists ${done} finished features, expected 20`);
+  process.exit(1);
+}
+NODE
+
 [ "$failed" -eq 0 ] && echo "OK: the page parses and its references resolve"
 
 exit "$failed"

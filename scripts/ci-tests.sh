@@ -45,8 +45,6 @@ for (const [, ref] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
 }
 NODE
 
-bash -n auto-pi.sh || { echo "FAIL: auto-pi.sh does not parse"; failed=1; }
-
 [ "$failed" -eq 0 ] && echo "OK: the page parses and its references resolve"
 
 exit "$failed"

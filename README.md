@@ -25,14 +25,14 @@ Inspiration: [Gear City Reddit](https://www.reddit.com/r/LocalLLaMA/comments/1yf
 
   ```c
   --n-gpu-layers all
-  --n-cpu-moe 2
+  --n-cpu-moe 24
   --flash-attn on
   --ctx-size 120000
   --cache-type-k q8_0
   --cache-type-v q8_0
-  --ubatch-size 512
+  --ubatch-size 1024
   --cache-ram 1024
-  --chat-template-kwargs '{"reasoning": "true", "reasoning_effort":"low"}'
+  --threads 6
   ```
 
 - Tokens: Read `TBD`, Write `TBD`

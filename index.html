@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Gear City</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0e16; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; top: 14px; left: 14px; z-index: 10;
+    font-family: ui-sans-serif, system-ui, sans-serif; color: #e8edf5;
+    background: rgba(10, 14, 22, .55); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 12px;
+    padding: 10px 14px; user-select: none; min-width: 176px;
+  }
+  #hud h1 { margin: 0; font-size: 15px; letter-spacing: .22em; font-weight: 700; }
+  #clock { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0 0; }
+  #phase { font-size: 11px; letter-spacing: .18em; color: #b9c4d6; text-transform: uppercase; }
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  button {
+    font: inherit; font-size: 12px; color: #e8edf5; cursor: pointer;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 7px; padding: 3px 9px;
+  }
+  button.on { background: rgba(120,170,255,.30); border-color: rgba(140,190,255,.5); }
+  #hint {
+    position: fixed; right: 14px; bottom: 12px; z-index: 10;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11.5px; color: rgba(232,237,245,.65);
+    background: rgba(10,14,22,.45); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.10); border-radius: 9px; padding: 6px 10px;
+  }
+  #nogl {
+    position: fixed; inset: 0; display: none; place-items: center; z-index: 20;
+    color: #e8edf5; font-family: system-ui, sans-serif; font-size: 15px; text-align: center;
+    background: #0a0e16; padding: 24px;
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>GEAR CITY</h1>
+  <div id="clock">--:--</div>
+  <div id="phase">booting</div>
+  <div class="row" id="speeds"></div>
+</div>
+<div id="hint">drag to orbit · right-drag to pan · scroll to zoom</div>
+<div id="nogl">Gear City needs WebGL to run.<br/>Please open it in a current browser with hardware acceleration enabled.</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------------------------------------------------------------- config
+const CFG = {
+  cityRadius: 190,        // bedplate radius
+  dayLengthScale: 600,    // default: sim seconds per real second
+  shadowSize: 2048,
+  maxPixelRatio: 2,
+};
+
+const strata = {
+  bedplate:   { y: 0 },
+  undercroft: { y: 8 },
+  street:     { y: 22 },
+  midtown:    { y: 48 },
+  crown:      { y: 88 },
+};
+
+// ---------------------------------------------------------------- renderer
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  document.getElementById('nogl').style.display = 'grid';
+  throw err;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, CFG.maxPixelRatio));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  document.getElementById('nogl').style.display = 'grid';
+});
+
+// ---------------------------------------------------------------- scene & camera
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0a0e16, 260, 900);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.5, 2600);
+camera.position.set(150, 110, 210);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 34, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 25;
+controls.maxDistance = 900;
+
+// cinematic intro orbit until the user takes over
+let intro = true;
+controls.addEventListener('start', () => { intro = false; });
+
+// ---------------------------------------------------------------- lights
+const hemi = new THREE.HemisphereLight(0x9db4d6, 0x2a2118, 0.5);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(CFG.shadowSize, CFG.shadowSize);
+sun.shadow.camera.left = -220;
+sun.shadow.camera.right = 220;
+sun.shadow.camera.top = 220;
+sun.shadow.camera.bottom = -220;
+sun.shadow.camera.near = 50;
+sun.shadow.camera.far = 900;
+sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+
+const moon = new THREE.DirectionalLight(0xb9c8ff, 0.0);
+scene.add(moon, moon.target);
+
+// ---------------------------------------------------------------- bedplate (placeholder ground)
+const bedplate = new THREE.Mesh(
+  new THREE.CylinderGeometry(CFG.cityRadius, CFG.cityRadius * 1.04, 4, 96),
+  new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.75, roughness: 0.62 })
+);
+bedplate.position.y = strata.bedplate.y - 2;
+bedplate.receiveShadow = true;
+scene.add(bedplate);
+
+// ---------------------------------------------------------------- simulation clock
+let simTime = 9.25;          // hours of day, 0..24
+let timeScale = CFG.dayLengthScale;
+let paused = false;
+const clock = new THREE.Clock();
+
+// ---------------------------------------------------------------- HUD
+const clockEl = document.getElementById('clock');
+const phaseEl = document.getElementById('phase');
+const speedsEl = document.getElementById('speeds');
+
+const SPEEDS = [
+  { label: '⏸', scale: 0 },
+  { label: '×60', scale: 60 },
+  { label: '×600', scale: 600 },
+  { label: '×3600', scale: 3600 },
+];
+const speedButtons = SPEEDS.map((s) => {
+  const b = document.createElement('button');
+  b.textContent = s.label;
+  b.addEventListener('click', () => {
+    timeScale = s.scale;
+    paused = s.scale === 0;
+    speedButtons.forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+  });
+  speedsEl.appendChild(b);
+  return b;
+});
+speedButtons[2].classList.add('on');
+
+function phaseName(h) {
+  if (h < 5.5) return 'night';
+  if (h < 7.5) return 'dawn';
+  if (h < 17.5) return 'day';
+  if (h < 19.5) return 'dusk';
+  return 'night';
+}
+
+function updateHud() {
+  const h = Math.floor(simTime) % 24;
+  const m = Math.floor((simTime - Math.floor(simTime)) * 60);
+  clockEl.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  phaseEl.textContent = phaseName(simTime);
+}
+
+// ---------------------------------------------------------------- main loop
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', onResize);
+
+function animate() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (!paused) simTime = (simTime + (dt * timeScale) / 3600) % 24;
+  updateHud();
+  if (intro) {
+    const a = clock.elapsedTime * 0.05;
+    camera.position.x = Math.cos(a) * 260;
+    camera.position.z = Math.sin(a) * 260;
+    camera.lookAt(controls.target);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(animate);
+</script>
+</body>
+</html>

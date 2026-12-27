@@ -194,7 +194,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   out as a PNG.
 - [x] **F11 · Stats readout** — frames per second and the draw-call count in
   the HUD.
-- [ ] **F12 · Searchlights** — at night the Crown sweeps two searchlight
+- [x] **F12 · Searchlights** — at night the Crown sweeps two searchlight
   cones over the streets.
 - [ ] **F13 · Flickering neon** — every sign and neon tube flickers on its
   own rhythm instead of burning flat.

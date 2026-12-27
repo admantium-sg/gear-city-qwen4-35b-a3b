@@ -656,6 +656,30 @@ crown.add(wheelPod);
   beacon.position.set(34, -17.5, 20);
   crown.add(beacon);
   crown.userData.beacon = beacon;
+
+  // searchlights: two cones that sweep the streets after dark
+  const beamGeo = new THREE.ConeGeometry(9, 190, 20, 1, true);
+  beamGeo.translate(0, -95, 0);                    // apex at the origin
+  crown.userData.beams = [];
+  for (const [lx, lz, ph] of [[30, 24, 0], [38, 16, 2.1]]) {
+    const lamp = new THREE.Group();
+    lamp.position.set(lx, -16.5, lz);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xfff0c8, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    });
+    const beam = new THREE.Mesh(beamGeo, mat);
+    beam.rotation.x = -Math.PI / 2;
+    lamp.add(beam);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(1.1, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xfff4d0, fog: false })
+    );
+    lamp.add(bulb);
+    lamp.rotation.x = -0.42;                       // the cone dips towards the city
+    crown.add(lamp);
+    crown.userData.beams.push({ lamp, mat, ph });
+  }
 }
 crown.position.set(0, CROWN_Y, 0);
 scene.add(crown);
@@ -1434,6 +1458,12 @@ function updateDayNight() {
 
   for (const f of furnaces) {
     f.mat.emissiveIntensity = 1.0 + 0.35 * Math.abs(Math.sin(machineTime * 2.1 + f.phase));
+  }
+
+  // the searchlights of the crown sweep the streets after dark
+  for (const b of crown.userData.beams) {
+    b.lamp.rotation.y = b.ph + Math.sin(machineTime * 0.12) * 1.3;
+    b.mat.opacity = nightFactor * 0.11;
   }
 }
 

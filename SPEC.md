@@ -174,7 +174,7 @@ list when its pull request is merged.
   turning, gondola lights igniting at dusk.
 - [x] **Clockwork pigeons** — flocks of mechanical birds wheel around the
   crown and the towers, wings beating.
-- [ ] **Rain & thunderstorms** — weather rolls through: rain streaks over the
+- [x] **Rain & thunderstorms** — weather rolls through: rain streaks over the
   gears, lightning flashes the sky.
 - [ ] **Fireworks** — rockets rise over the night district after dark and
   burst into sparks.

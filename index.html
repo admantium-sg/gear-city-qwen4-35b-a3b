@@ -1940,6 +1940,7 @@ tourBtn.addEventListener('click', () => (tour.on ? tourEnd() : tourStart()));
 speedsEl.appendChild(tourBtn);
 
 function tourStart() {
+  if (fly.on) flyEnd();                        // the two modes never share the camera
   tour.on = true;
   tour.idx = 0;
   tour.t = 0;
@@ -1979,6 +1980,67 @@ function updateTour(dt) {
 }
 renderer.domElement.addEventListener('pointerdown', () => { if (tour.on) tourEnd(); });
 renderer.domElement.addEventListener('wheel', () => { if (tour.on) tourEnd(); }, { passive: true });
+
+// ---------------------------------------------------------------- fly mode
+// take the controls: WASD flies, Q/E climbs and sinks, drag to look;
+// the orbit controls rest while the fly button is lit
+const fly = { on: false, yaw: 0, pitch: 0, keys: new Set() };
+const flyBtn = document.createElement('button');
+flyBtn.textContent = 'fly';
+flyBtn.addEventListener('click', () => (fly.on ? flyEnd() : flyStart()));
+speedsEl.appendChild(flyBtn);
+const _flyFwd = new THREE.Vector3();
+const _flyRight = new THREE.Vector3();
+
+function flyStart() {
+  if (tour.on) tourEnd();
+  fly.on = true;
+  controls.enabled = false;
+  intro = false;
+  _e.setFromQuaternion(camera.quaternion, 'YXZ');
+  fly.yaw = _e.y;
+  fly.pitch = _e.x;
+  camera.rotation.order = 'YXZ';
+  flyBtn.classList.add('on');
+}
+function flyEnd() {
+  fly.on = false;
+  fly.keys.clear();
+  controls.enabled = true;
+  camera.getWorldDirection(_flyFwd);           // orbit around a point ahead,
+  controls.target.copy(camera.position).addScaledVector(_flyFwd, 60);  // so the handover feels natural
+  flyBtn.classList.remove('on');
+}
+window.addEventListener('keydown', (e) => { if (fly.on) fly.keys.add(e.code); });
+window.addEventListener('keyup', (e) => fly.keys.delete(e.code));
+let flyDrag = null;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (fly.on) flyDrag = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!fly.on || !flyDrag) return;
+  fly.yaw -= (e.clientX - flyDrag.x) * 0.0032;
+  fly.pitch = THREE.MathUtils.clamp(fly.pitch - (e.clientY - flyDrag.y) * 0.0032, -1.5, 1.5);
+  flyDrag.x = e.clientX; flyDrag.y = e.clientY;
+});
+window.addEventListener('pointerup', () => { flyDrag = null; });
+
+function updateFly(dt) {
+  if (!fly.on) return;
+  camera.rotation.set(fly.pitch, fly.yaw, 0);
+  camera.getWorldDirection(_flyFwd);
+  _flyRight.set(-_flyFwd.z, 0, _flyFwd.x).normalize();   // horizontal right
+  const k = fly.keys;
+  const sp = 42 * dt;
+  if (k.has('KeyW')) camera.position.addScaledVector(_flyFwd, sp);
+  if (k.has('KeyS')) camera.position.addScaledVector(_flyFwd, -sp);
+  if (k.has('KeyD')) camera.position.addScaledVector(_flyRight, sp);
+  if (k.has('KeyA')) camera.position.addScaledVector(_flyRight, -sp);
+  if (k.has('KeyE')) camera.position.y += sp;
+  if (k.has('KeyQ')) camera.position.y -= sp;
+  camera.position.y = Math.max(camera.position.y, 2);    // never under the bedplate
+}
+
 
 function phaseName(h) {
   if (h < 5.5) return 'night';
@@ -2048,13 +2110,14 @@ function animate() {
   updateLife();
   updateHud();
   updateTour(dt);
+  updateFly(dt);
   if (intro) {
     const a = clock.elapsedTime * 0.05;
     camera.position.x = Math.cos(a) * 260;
     camera.position.z = Math.sin(a) * 260;
     camera.lookAt(controls.target);
   }
-  controls.update();
+  if (!fly.on) controls.update();   // fly owns the camera's look while it's lit
   composer.render();
 }
 scene.matrixWorldAutoUpdate = false;

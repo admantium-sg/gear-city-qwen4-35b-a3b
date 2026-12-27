@@ -163,3 +163,46 @@ procedural scene (gradient sky + a few bright panels) baked once with
 
 Each section is written to be independently readable; the whole file remains
 one `<script type="module">` so the CI gate's parse check covers all of it.
+
+## 9. New Features
+
+Twenty additions imagined on top of the built city. Each one gets its own
+feature branch and its own pull request; a feature is marked `[x]` in this
+list when its pull request is merged.
+
+- [ ] **Airships** — zeppelins drift over the city on slow circuits, props
+  turning, gondola lights igniting at dusk.
+- [ ] **Clockwork pigeons** — flocks of mechanical birds wheel around the
+  crown and the towers, wings beating.
+- [ ] **Rain & thunderstorms** — weather rolls through: rain streaks over the
+  gears, lightning flashes the sky.
+- [ ] **Fireworks** — rockets rise over the night district after dark and
+  burst into sparks.
+- [ ] **Shooting stars** — meteors streak across the night sky, now and then.
+- [ ] **Aurora** — curtains of light ripple above the crown on clear nights.
+- [ ] **Beacon sweep** — the crown beacon turns into a lighthouse: a beam
+  sweeps the city at night.
+- [ ] **Tesla coil** — electric arcs crackle from a coil on the crown
+  platform after dark.
+- [ ] **Click to inspect** — click a shop sign or a landmark to read its name
+  and its story in a card.
+- [ ] **Cinematic tour** — a tour mode flies the camera past the landmarks,
+  one after another.
+- [ ] **Fly mode** — take the controls: fly the camera with WASD and Q/E.
+- [ ] **Photo mode** — hide the HUD, add letterbox bars, save a PNG snapshot.
+- [ ] **Minimap** — a top-down chart of the city with the camera's position
+  and heading.
+- [ ] **Saved settings & quality** — quality presets and the time speed,
+  remembered between visits.
+- [ ] **The great bell** — the crown bell tolls every sim hour, with sound
+  and a ripple of light.
+- [ ] **City ambience** — a toggleable hum of the machine: low rumble and
+  steam hiss.
+- [ ] **Gear rain** — now and then a shower of golden cogs tumbles from the
+  crown and bounces on the streets.
+- [ ] **Animated neon** — the night district's neon chases and flickers, and
+  a marquee scrolls its message.
+- [ ] **Sky islands** — small gear-islands drift and bob above the city,
+  trailing steam.
+- [ ] **Elevator ride** — step into a gear elevator and ride it up through
+  the strata.

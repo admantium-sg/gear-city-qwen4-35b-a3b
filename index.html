@@ -1242,6 +1242,111 @@ function updateWeather(dt) {
   lightning.intensity = flash * weather.factor;
 }
 
+// ---------------------------------------------------------------- fireworks
+// rockets rise over the night district after dark and burst into sparks;
+// one pooled Points cloud carries the rockets and the sparks alike
+const FW_MAX = 480;
+const fwPos = new Float32Array(FW_MAX * 3);
+const fwCol = new Float32Array(FW_MAX * 3);
+const fwBase = new Float32Array(FW_MAX * 3);
+const fwVel = new Float32Array(FW_MAX * 3);
+const fwLife = new Float32Array(FW_MAX);
+const fwLife0 = new Float32Array(FW_MAX);
+const fwType = new Uint8Array(FW_MAX);      // 0 dead, 1 rocket, 2 spark
+let fwCursor = 0;
+let fwTimer = 2;
+const FW_PALETTE = [0xffd27d, 0xff6fae, 0x7de8ff, 0x9dff7d, 0xfff3c0];
+const rngF = mulberry32(1234);
+const fwGeo = new THREE.BufferGeometry();
+fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3));
+fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3));
+const fwMat = new THREE.PointsMaterial({
+  size: 1.15, vertexColors: true, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false,
+});
+const fireworksPts = new THREE.Points(fwGeo, fwMat);
+fireworksPts.frustumCulled = false;
+scene.add(fireworksPts);
+
+function fwSlot() {
+  for (let n = 0; n < FW_MAX; n++) {
+    fwCursor = (fwCursor + 1) % FW_MAX;
+    if (fwType[fwCursor] === 0) return fwCursor;
+  }
+  return -1;
+}
+
+function fwBurst(x, y, z) {
+  const col = new THREE.Color(FW_PALETTE[Math.floor(rngF() * FW_PALETTE.length)]);
+  const n = 70 + Math.floor(rngF() * 40);
+  for (let k = 0; k < n; k++) {
+    const s = fwSlot();
+    if (s < 0) return;
+    const s3 = s * 3;
+    const th = rngF() * Math.PI * 2;                 // direction on the sphere
+    const ph = Math.acos(2 * rngF() - 1);
+    const sp = 7 + rngF() * 11;
+    fwPos[s3] = x; fwPos[s3 + 1] = y; fwPos[s3 + 2] = z;
+    fwVel[s3] = Math.sin(ph) * Math.cos(th) * sp;
+    fwVel[s3 + 1] = Math.cos(ph) * sp + 2.5;
+    fwVel[s3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
+    const v = 0.75 + rngF() * 0.25;
+    fwBase[s3] = col.r * v; fwBase[s3 + 1] = col.g * v; fwBase[s3 + 2] = col.b * v;
+    fwLife0[s] = fwLife[s] = 1.1 + rngF() * 0.9;
+    fwType[s] = 2;
+  }
+}
+
+function updateFireworks(dt) {
+  if (!paused && nightFactor > 0.45) {
+    fwTimer -= dt;
+    if (fwTimer <= 0) {
+      fwTimer = 1.6 + rngF() * 2.4;
+      const s = fwSlot();
+      if (s >= 0) {
+        const s3 = s * 3;
+        fwPos[s3] = 52 + (rngF() - 0.5) * 12;        // over the night district
+        fwPos[s3 + 1] = 24;
+        fwPos[s3 + 2] = 22 + (rngF() - 0.5) * 12;
+        fwVel[s3] = (rngF() - 0.5) * 3;
+        fwVel[s3 + 1] = 24 + rngF() * 9;
+        fwVel[s3 + 2] = (rngF() - 0.5) * 3;
+        fwBase[s3] = 1; fwBase[s3 + 1] = 0.85; fwBase[s3 + 2] = 0.5;
+        fwLife0[s] = fwLife[s] = 1.0 + rngF() * 0.5;
+        fwType[s] = 1;
+      }
+    }
+  }
+  for (let i = 0; i < FW_MAX; i++) {
+    if (fwType[i] === 0) continue;
+    const i3 = i * 3;
+    fwLife[i] -= dt;
+    if (fwLife[i] <= 0) {
+      if (fwType[i] === 1) fwBurst(fwPos[i3], fwPos[i3 + 1], fwPos[i3 + 2]);
+      fwType[i] = 0;
+      fwCol[i3] = fwCol[i3 + 1] = fwCol[i3 + 2] = 0;
+      continue;
+    }
+    if (fwType[i] === 1) {
+      fwVel[i3 + 1] -= 5 * dt;                      // the rocket slows at top
+    } else {
+      fwVel[i3 + 1] -= 6.5 * dt;
+      const drag = 1 - 1.1 * dt;
+      fwVel[i3] *= drag; fwVel[i3 + 1] *= drag; fwVel[i3 + 2] *= drag;
+    }
+    fwPos[i3] += fwVel[i3] * dt;
+    fwPos[i3 + 1] += fwVel[i3 + 1] * dt;
+    fwPos[i3 + 2] += fwVel[i3 + 2] * dt;
+    const fade = Math.min(1, fwLife[i] / (fwLife0[i] * 0.6));
+    const tw = 0.7 + 0.3 * Math.sin(fwLife[i] * 42 + i);
+    fwCol[i3] = fwBase[i3] * fade * tw;
+    fwCol[i3 + 1] = fwBase[i3 + 1] * fade * tw;
+    fwCol[i3 + 2] = fwBase[i3 + 2] * fade * tw;
+  }
+  fwGeo.attributes.position.needsUpdate = true;
+  fwGeo.attributes.color.needsUpdate = true;
+}
+
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -1537,6 +1642,7 @@ function animate() {
   wheelPod.rotation.z = wa - Math.PI / 2;
 
   updateWeather(dt);
+  updateFireworks(dt);
   updateDayNight();
   updateAirships();
   updatePigeons();

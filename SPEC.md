@@ -176,7 +176,7 @@ list when its pull request is merged.
   crown and the towers, wings beating.
 - [x] **Rain & thunderstorms** — weather rolls through: rain streaks over the
   gears, lightning flashes the sky.
-- [ ] **Fireworks** — rockets rise over the night district after dark and
+- [x] **Fireworks** — rockets rise over the night district after dark and
   burst into sparks.
 - [ ] **Shooting stars** — meteors streak across the night sky, now and then.
 - [ ] **Aurora** — curtains of light ripple above the crown on clear nights.

@@ -1145,6 +1145,39 @@ for (let i = 0; i < 3; i++) {
   tramCars.push(g);
 }
 
+// ---------------------------------------------------------------- fireflies
+// glowing points drift over the streets after dusk and fade at dawn
+const fireflyCount = 140;
+const fireflyMat = new THREE.PointsMaterial({
+  color: 0xffe08a, size: 2.6, sizeAttenuation: false, transparent: true,
+  opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+});
+const fireflyGeo = new THREE.BufferGeometry();
+const fireflyPos = new Float32Array(fireflyCount * 3);
+const fireflySeed = new Float32Array(fireflyCount * 3);
+for (let i = 0; i < fireflyCount; i++) {
+  const a = rng() * Math.PI * 2;
+  const r = 40 + rng() * 110;
+  fireflySeed[i * 3] = Math.cos(a) * r;
+  fireflySeed[i * 3 + 1] = 24 + rng() * 16;
+  fireflySeed[i * 3 + 2] = Math.sin(a) * r;
+}
+fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPos, 3));
+const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+fireflies.frustumCulled = false;
+scene.add(fireflies);
+
+function updateFireflies() {
+  for (let i = 0; i < fireflyCount; i++) {
+    const ph = i * 0.7;
+    fireflyPos[i * 3] = fireflySeed[i * 3] + Math.sin(mechTime * 0.4 + ph) * 3;
+    fireflyPos[i * 3 + 1] = fireflySeed[i * 3 + 1] + Math.sin(mechTime * 0.7 + ph * 2) * 1.4;
+    fireflyPos[i * 3 + 2] = fireflySeed[i * 3 + 2] + Math.cos(mechTime * 0.35 + ph) * 3;
+  }
+  fireflyGeo.attributes.position.needsUpdate = true;
+  fireflyMat.opacity = nightFactor * (0.55 + 0.35 * Math.sin(machineTime * 0.02));
+}
+
 // ---------------------------------------------------------------- steam
 const plumes = [];
 function addPlume(parent, x, y, z) {
@@ -1231,6 +1264,7 @@ function updateLife() {
   hoverLightInst.instanceMatrix.needsUpdate = true;
 
   updateBirds();
+  updateFireflies();
 
   for (let i = 0; i < tramCars.length; i++) {
     const a = 0.6 + 0.08 * mechTime + i * (3.4 / 30);

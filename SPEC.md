@@ -172,7 +172,7 @@ list when its pull request is merged.
 
 - [x] **Airships** — zeppelins drift over the city on slow circuits, props
   turning, gondola lights igniting at dusk.
-- [ ] **Clockwork pigeons** — flocks of mechanical birds wheel around the
+- [x] **Clockwork pigeons** — flocks of mechanical birds wheel around the
   crown and the towers, wings beating.
 - [ ] **Rain & thunderstorms** — weather rolls through: rain streaks over the
   gears, lightning flashes the sky.

@@ -182,7 +182,7 @@ list when its pull request is merged.
 - [x] **Aurora** — curtains of light ripple above the crown on clear nights.
 - [x] **Beacon sweep** — the crown beacon turns into a lighthouse: a beam
   sweeps the city at night.
-- [ ] **Tesla coil** — electric arcs crackle from a coil on the crown
+- [x] **Tesla coil** — electric arcs crackle from a coil on the crown
   platform after dark.
 - [ ] **Click to inspect** — click a shop sign or a landmark to read its name
   and its story in a card.

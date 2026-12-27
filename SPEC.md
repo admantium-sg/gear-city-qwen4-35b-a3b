@@ -170,7 +170,7 @@ Twenty additions imagined on top of the built city. Each one gets its own
 feature branch and its own pull request; a feature is marked `[x]` in this
 list when its pull request is merged.
 
-- [ ] **Airships** — zeppelins drift over the city on slow circuits, props
+- [x] **Airships** — zeppelins drift over the city on slow circuits, props
   turning, gondola lights igniting at dusk.
 - [ ] **Clockwork pigeons** — flocks of mechanical birds wheel around the
   crown and the towers, wings beating.

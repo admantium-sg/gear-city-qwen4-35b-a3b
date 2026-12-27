@@ -715,6 +715,7 @@ let nightFactor = 0;
 const IGNITE = {
   signs: [],
   neon: [],
+  airship: [],
   window: new THREE.MeshStandardMaterial({ color: 0x11141a, emissive: 0xffd9a0, emissiveIntensity: 0 }),
   lamp: new THREE.MeshStandardMaterial({ color: 0x241c0c, emissive: 0xffc46a, emissiveIntensity: 0 }),
   head: new THREE.MeshStandardMaterial({ color: 0x332f22, emissive: 0xfff3c0, emissiveIntensity: 0 }),
@@ -1027,6 +1028,70 @@ addPlume(plaza.spin, 18, STREET_TOP + 0.5, -12);
   addPlume(barge, 9.5, 5.8, 2.5);
 }
 
+// ---------------------------------------------------------------- airships
+// zeppelins on slow circuits above the city: hull, tail fins, a gondola
+// whose windows ignite at dusk, and a turning tractor prop
+const airships = [];
+{
+  const rngAir = mulberry32(913);
+  const hullGeo = new THREE.SphereGeometry(1, 18, 12);
+  const finVGeo = new THREE.BoxGeometry(2.4, 1.8, 0.15);
+  const finHGeo = new THREE.BoxGeometry(2.4, 0.15, 1.8);
+  const gondolaGeo = new THREE.BoxGeometry(2.6, 0.9, 1.1);
+  const winGeo = new THREE.BoxGeometry(2.7, 0.28, 1.16);
+  const propGeo = mergeGeometries([
+    new THREE.BoxGeometry(0.1, 2.2, 0.3),
+    new THREE.BoxGeometry(0.1, 0.3, 2.2),
+  ]);
+  for (let i = 0; i < 3; i++) {
+    const ship = new THREE.Group();
+    const hull = new THREE.Mesh(hullGeo, i % 2 ? MAT.copper : MAT.brass);
+    hull.scale.set(9, 2.6, 2.6);
+    hull.castShadow = true;
+    ship.add(hull);
+    const finV = new THREE.Mesh(finVGeo, MAT.iron);
+    finV.position.set(-8.4, 1.5, 0);
+    ship.add(finV);
+    const finH = new THREE.Mesh(finHGeo, MAT.iron);
+    finH.position.set(-8.4, 0, 0);
+    ship.add(finH);
+    const gondola = new THREE.Mesh(gondolaGeo, MAT.dark);
+    gondola.position.set(0.5, -3.1, 0);
+    gondola.castShadow = true;
+    ship.add(gondola);
+    const winMat = new THREE.MeshStandardMaterial({
+      color: 0x0a0a0a, emissive: 0xffd9a0, emissiveIntensity: 0,
+    });
+    IGNITE.airship.push(winMat);
+    const wins = new THREE.Mesh(winGeo, winMat);
+    wins.position.set(0.5, -3.05, 0);
+    ship.add(wins);
+    const prop = new THREE.Mesh(propGeo, MAT.steel);
+    prop.position.set(9.3, 0, 0);
+    ship.add(prop);
+    scene.add(ship);
+    airships.push({
+      group: ship, prop,
+      r: 230 + i * 40 + rngAir() * 15,
+      y: 150 + i * 16 + rngAir() * 8,
+      omega: (i % 2 ? -1 : 1) * (0.007 + rngAir() * 0.004),
+      phase: rngAir() * Math.PI * 2,
+    });
+  }
+}
+
+function updateAirships() {
+  for (const s of airships) {
+    const a = s.phase + s.omega * mechTime;
+    s.group.position.set(
+      Math.cos(a) * s.r,
+      s.y + Math.sin(mechTime * 0.3 + s.phase) * 1.5,
+      Math.sin(a) * s.r);
+    s.group.rotation.y = a + Math.PI / 2;   // nose along the course
+    s.prop.rotation.x = mechTime * 16 + s.phase;
+  }
+}
+
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -1217,6 +1282,7 @@ function updateDayNight() {
   // ignition: every artificial light reads nightFactor
   for (const m of IGNITE.signs) m.emissiveIntensity = 1.7 * nightFactor;
   for (const m of IGNITE.neon) m.emissiveIntensity = 2.6 * nightFactor;
+  for (const m of IGNITE.airship) m.emissiveIntensity = 2.2 * nightFactor;
   IGNITE.window.emissiveIntensity = 1.5 * nightFactor;
   IGNITE.lamp.emissiveIntensity = 2.8 * nightFactor;
   IGNITE.head.emissiveIntensity = 3.4 * nightFactor;
@@ -1321,6 +1387,7 @@ function animate() {
   wheelPod.rotation.z = wa - Math.PI / 2;
 
   updateDayNight();
+  updateAirships();
   // refresh world matrices once, then place the instanced life on them
   scene.updateMatrixWorld();
   updateLife();

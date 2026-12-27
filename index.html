@@ -1526,7 +1526,7 @@ const _v = new THREE.Vector3();
 const _one = new THREE.Vector3(1, 1, 1);
 const _headUp = new THREE.Matrix4().makeTranslation(0, 0.72, 0);
 
-function updateLife() {
+function updateLife(dt) {
   // the city quiets down after dark: keep the riders, thin the walkers
   const walkers = people.length - WALKER_START;
   const visible = WALKER_START + Math.round(walkers * (1 - 0.55 * nightFactor));
@@ -2188,7 +2188,7 @@ function animate() {
   updateCamTween(dt);
   // refresh world matrices once, then place the instanced life on them
   scene.updateMatrixWorld();
-  updateLife();
+  updateLife(dt);
   updateHud();
   if (intro) {
     const a = clock.elapsedTime * 0.05;

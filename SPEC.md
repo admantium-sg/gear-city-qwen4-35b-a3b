@@ -206,7 +206,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   outer ring road of the plaza.
 - [x] **F17 · Market lanterns** — the barge stalls hang lanterns that light
   up at dusk.
-- [ ] **F18 · Sparks** — the meshing teeth throw sparks where the metal
+- [x] **F18 · Sparks** — the meshing teeth throw sparks where the metal
   grinds.
 - [ ] **F19 · Help overlay** — a help panel with the keyboard shortcuts.
 - [ ] **F20 · Time scrubber** — a slider sets the hour of the day by hand.

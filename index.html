@@ -1247,6 +1247,64 @@ for (let i = 0; i < hoverCount; i++) {
   });
 }
 
+// ---------------------------------------------------------------- sparks
+// the meshing teeth throw sparks where the metal grinds
+const SPARK_COUNT = 90;
+const sparkGeo = new THREE.BufferGeometry();
+const sparkPos = new Float32Array(SPARK_COUNT * 3);
+const sparkCol = new Float32Array(SPARK_COUNT * 3);
+const sparkVel = new Float32Array(SPARK_COUNT * 3);
+const sparkLife = new Float32Array(SPARK_COUNT);
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparkMat = new THREE.PointsMaterial({
+  size: 2.4, sizeAttenuation: false, vertexColors: true, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+});
+const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+sparkPoints.frustumCulled = false;
+scene.add(sparkPoints);
+const sparkSources = ringGears.map((g) => {
+  const a = Math.atan2(g.spin.position.z, g.spin.position.x);
+  return new THREE.Vector3(Math.cos(a) * (plaza.radius + 0.4), strata.street.y + 1.3, Math.sin(a) * (plaza.radius + 0.4));
+});
+let sparkCursor = 0;
+let sparkClock = 0;
+
+function updateSparks(dt) {
+  sparkClock -= dt;
+  if (sparkClock <= 0) {
+    sparkClock = 0.08 + rng() * 0.25;
+    const s = sparkSources[Math.floor(rng() * sparkSources.length)];
+    const i = sparkCursor;
+    sparkCursor = (sparkCursor + 1) % SPARK_COUNT;
+    sparkLife[i] = 1;
+    sparkPos[i * 3] = s.x + (rng() - 0.5);
+    sparkPos[i * 3 + 1] = s.y;
+    sparkPos[i * 3 + 2] = s.z + (rng() - 0.5);
+    sparkVel[i * 3] = (rng() - 0.5) * 6;
+    sparkVel[i * 3 + 1] = 2 + rng() * 5;
+    sparkVel[i * 3 + 2] = (rng() - 0.5) * 6;
+  }
+  for (let i = 0; i < SPARK_COUNT; i++) {
+    if (sparkLife[i] <= 0) {
+      sparkCol[i * 3] = sparkCol[i * 3 + 1] = sparkCol[i * 3 + 2] = 0;
+      continue;
+    }
+    sparkLife[i] -= dt * 1.8;
+    sparkVel[i * 3 + 1] -= 11 * dt;
+    sparkPos[i * 3] += sparkVel[i * 3] * dt;
+    sparkPos[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
+    sparkPos[i * 3 + 2] += sparkVel[i * 3 + 2] * dt;
+    const k = Math.max(sparkLife[i], 0);
+    sparkCol[i * 3] = k;
+    sparkCol[i * 3 + 1] = k * 0.72;
+    sparkCol[i * 3 + 2] = k * 0.28;
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkGeo.attributes.color.needsUpdate = true;
+}
+
 // ---------------------------------------------------------------- pigeons
 // a flock wheels over the plaza, the wings flapping on their own beat
 const birdCount = 24;
@@ -1496,6 +1554,7 @@ function updateLife() {
   hoverLightInst.instanceMatrix.needsUpdate = true;
 
   updateBirds();
+  updateSparks(dt);
   updateFireflies();
   updateClockHands();
   updateChime(dt);

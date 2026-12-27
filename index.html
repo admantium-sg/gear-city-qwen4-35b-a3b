@@ -60,6 +60,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ---------------------------------------------------------------- config
 const CFG = {
@@ -118,6 +123,22 @@ controls.maxDistance = 900;
 // cinematic intro orbit until the user takes over
 let intro = true;
 controls.addEventListener('start', () => { intro = false; });
+
+// ---------------------------------------------------------------- post-processing
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight), 0.3, 0.55, 0.85);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// procedural environment so the metals have something to reflect
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.45;
+  pmrem.dispose();
+}
 
 // ---------------------------------------------------------------- lights
 const hemi = new THREE.HemisphereLight(0x9db4d6, 0x2a2118, 0.5);
@@ -417,12 +438,14 @@ const midSeed = new Gear({
   x: 0, y: strata.midtown.y, z: 0, omega: 0.11,
 });
 growCluster(midSeed, { y: strata.midtown.y, m: MID_M, thickness: 1.8, minR: 3.5, maxR: 8, depth: 26, rng });
+const midSeeds = [];
 for (const [sx, sz] of [[88, -42], [-88, 42]]) {
   const seed = new Gear({
     teeth: 33, radius: (33 * MID_M) / 2, thickness: 1.8, material: MAT.copper,
     x: sx, y: strata.midtown.y, z: sz, axis: 'y', omega: sx > 0 ? 0.13 : -0.13,
   });
   growCluster(seed, { y: strata.midtown.y, m: MID_M, thickness: 1.8, minR: 3.5, maxR: 7.5, depth: 10, rng });
+  midSeeds.push(seed);
 }
 
 buildAxles();
@@ -840,6 +863,39 @@ for (const g of ringGears) {
   plaza.spin.add(new THREE.Mesh(mergeGeometries(h2), IGNITE.lamp));
 }
 
+// ---------------------------------------------------------------- midtown towers & undercroft furnaces
+function addTower(gear, ox, oz, w, h) {
+  const top = 0.9;                       // midtown gear thickness 1.8
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), IGNITE.grid);
+  body.position.set(ox, top + h / 2, oz);
+  body.castShadow = true;
+  gear.spin.add(body);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.35, w + 0.5), MAT.iron);
+  cap.position.set(ox, top + h + 0.17, oz);
+  cap.castShadow = true;
+  gear.spin.add(cap);
+}
+addTower(midSeed, 5, 3, 3.6, 12);
+addTower(midSeed, -6, -2, 3.2, 9);
+addTower(midSeed, 1, -7, 3.6, 13.5);
+for (const seed of midSeeds) {
+  addTower(seed, 3, 2, 2.8, 8);
+  addTower(seed, -3, -2, 2.8, 9.5);
+}
+
+// the furnaces of the undercroft never sleep — they just flicker
+const furnaces = [];
+for (const [fx, fz] of [[60, -40], [-90, -30], [40, 110], [-60, 120], [130, 30], [-130, -70]]) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x1a0d06, emissive: 0xff5a1f, emissiveIntensity: 1.1,
+  });
+  const f = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4, 3.4), mat);
+  f.position.set(fx, 2, fz);
+  f.castShadow = true;
+  scene.add(f);
+  furnaces.push({ mat, phase: rng() * 10 });
+}
+
 // ---------------------------------------------------------------- people
 // instanced; each person rides a parent frame (a gear, the barge, a cabin)
 // so walkers turn with the gear they stand on
@@ -1145,6 +1201,10 @@ function updateDayNight() {
   moonDisc.material.opacity = nightFactor;
   moonDisc.visible = nightFactor > 0.02;
 
+  // bloom swells after dark; the environment cools with the day
+  bloomPass.strength = 0.22 + 0.95 * nightFactor;
+  scene.environmentIntensity = 0.16 + 0.38 * dayness;
+
   // ignition: every artificial light reads nightFactor
   for (const m of IGNITE.signs) m.emissiveIntensity = 1.7 * nightFactor;
   for (const m of IGNITE.neon) m.emissiveIntensity = 2.6 * nightFactor;
@@ -1155,6 +1215,10 @@ function updateDayNight() {
   const beaconMat = crown.userData.beacon.material;
   beaconMat.emissiveIntensity =
     nightFactor * (1.6 + 1.4 * Math.pow(Math.sin(machineTime * 0.5), 2));
+
+  for (const f of furnaces) {
+    f.mat.emissiveIntensity = 1.0 + 0.35 * Math.abs(Math.sin(machineTime * 2.1 + f.phase));
+  }
 }
 
 // ---------------------------------------------------------------- simulation clock
@@ -1214,6 +1278,7 @@ function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', onResize);
 
@@ -1258,7 +1323,7 @@ function animate() {
     camera.lookAt(controls.target);
   }
   controls.update();
-  renderer.render(scene, camera);
+  composer.render();
 }
 scene.matrixWorldAutoUpdate = false;
 renderer.setAnimationLoop(animate);

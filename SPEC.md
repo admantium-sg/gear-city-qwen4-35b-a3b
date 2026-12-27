@@ -202,7 +202,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   that shows the city clock.
 - [x] **F15 · The hour chimes** — the tower swings its bell and rings on the
   hour.
-- [ ] **F16 · Night train** — a steam locomotive and its coaches run the
+- [x] **F16 · Night train** — a steam locomotive and its coaches run the
   outer ring road of the plaza.
 - [ ] **F17 · Market lanterns** — the barge stalls hang lanterns that light
   up at dusk.

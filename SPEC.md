@@ -163,3 +163,50 @@ procedural scene (gradient sky + a few bright panels) baked once with
 
 Each section is written to be independently readable; the whole file remains
 one `<script type="module">` so the CI gate's parse check covers all of it.
+
+## 9. New Features
+
+Twenty additions on top of the base city. Each one is a small, self-contained
+system; every box is ticked when the feature is built and merged. The whole
+set keeps the constraints of section 2: one file, no assets, no build step.
+
+- [ ] **F1 · Weather cycle** — the sky cycles through clear, rain, fog and
+  snow every few sim hours; rain and snow fall as instanced particles, fog
+  pulls the horizon in.
+- [ ] **F2 · Wet streets** — while it rains the road surfaces and the gear
+  metal darken and turn mirror-smooth, then dry out again.
+- [ ] **F3 · Clockwork dirigible** — a brass airship crosses the sky above
+  the Crown on a slow circular course, propellers turning, running lights
+  blinking.
+- [ ] **F4 · Hover traffic** — small hover cars drift in lanes between the
+  strata, bobbing on their rotors, headlights on after dark.
+- [ ] **F5 · Pigeons** — a flock of birds wheels over the plaza, flapping.
+- [ ] **F6 · Fireflies** — glowing points drift over the streets after dusk
+  and vanish at dawn.
+- [ ] **F7 · Procedural audio** — a WebAudio score: the hum of the machine,
+  the clank of meshing gears, the bell of the tower. Silent until the user
+  asks for sound.
+- [ ] **F8 · Click to inspect** — clicking a shop, a landmark or a vehicle
+  names it in an info panel.
+- [ ] **F9 · Camera presets** — HUD buttons fly the camera to the plaza, the
+  Crown, the undercroft and the barge.
+- [ ] **F10 · Photo mode** — one button hides the HUD and writes the canvas
+  out as a PNG.
+- [ ] **F11 · Stats readout** — frames per second and the draw-call count in
+  the HUD.
+- [ ] **F12 · Searchlights** — at night the Crown sweeps two searchlight
+  cones over the streets.
+- [ ] **F13 · Flickering neon** — every sign and neon tube flickers on its
+  own rhythm instead of burning flat.
+- [ ] **F14 · Clock tower** — a tower on the plaza with a working clock face
+  that shows the city clock.
+- [ ] **F15 · The hour chimes** — the tower swings its bell and rings on the
+  hour.
+- [ ] **F16 · Night train** — a steam locomotive and its coaches run the
+  outer ring road of the plaza.
+- [ ] **F17 · Market lanterns** — the barge stalls hang lanterns that light
+  up at dusk.
+- [ ] **F18 · Sparks** — the meshing teeth throw sparks where the metal
+  grinds.
+- [ ] **F19 · Help overlay** — a help panel with the keyboard shortcuts.
+- [ ] **F20 · Time scrubber** — a slider sets the hour of the day by hand.

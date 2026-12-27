@@ -184,7 +184,7 @@ list when its pull request is merged.
   sweeps the city at night.
 - [x] **Tesla coil** — electric arcs crackle from a coil on the crown
   platform after dark.
-- [ ] **Click to inspect** — click a shop sign or a landmark to read its name
+- [x] **Click to inspect** — click a shop sign or a landmark to read its name
   and its story in a card.
 - [ ] **Cinematic tour** — a tour mode flies the camera past the landmarks,
   one after another.

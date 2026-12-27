@@ -35,6 +35,16 @@
     color: #e8edf5; font-family: system-ui, sans-serif; font-size: 15px; text-align: center;
     background: #0a0e16; padding: 24px;
   }
+  #card {
+    position: fixed; top: 14px; right: 14px; z-index: 10; display: none;
+    max-width: 280px; font-family: ui-sans-serif, system-ui, sans-serif; color: #e8edf5;
+    background: rgba(10, 14, 22, .72); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 12px;
+    padding: 12px 14px; user-select: text;
+  }
+  #card h2 { margin: 0 24px 6px 0; font-size: 14px; letter-spacing: .1em; }
+  #card p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #c3cddd; }
+  #cardClose { position: absolute; top: 8px; right: 8px; padding: 1px 7px; }
 </style>
 </head>
 <body>
@@ -44,7 +54,12 @@
   <div id="phase">booting</div>
   <div class="row" id="speeds"></div>
 </div>
-<div id="hint">drag to orbit · right-drag to pan · scroll to zoom</div>
+<div id="hint">drag to orbit · right-drag to pan · scroll to zoom · click a sign to read it</div>
+<div id="card">
+  <button id="cardClose" title="close">✕</button>
+  <h2 id="cardName"></h2>
+  <p id="cardStory"></p>
+</div>
 <div id="nogl">Gear City needs WebGL to run.<br/>Please open it in a current browser with hardware acceleration enabled.</div>
 
 <script type="importmap">
@@ -730,6 +745,23 @@ const SHOP_NAMES = [
   'FLYWHEEL TAVERN', 'SPROCKET NOODLES', "GOVERNOR'S ARMS", 'THE DETENT',
   'PAWL & PIPKIN', 'ESCAPEMENT CAFE', 'THE MAINSTEEL',
 ];
+
+// things you can click to read about; shops register themselves as they
+// are built, landmarks register once their meshes exist
+const inspectables = [];
+const INSPECT_STORIES = [
+  'The sign keeps the name it was painted with three mayors and one guild crisis ago.',
+  'Ground floor: clock repairs. Upstairs, the Guild of Small Springs meets on Fridays.',
+  'They say the owner sleeps beside the register and wakes only when a gear skips a beat.',
+  'The awning was repainted the year the great wheel first turned without oil.',
+  'Every night at dusk the sign warms to life — the city\'s oldest promise, kept.',
+  'The shutter falls at the ninth bell. The ledger never does.',
+  'A child once oiled this door\'s hinge and was served soup for a year.',
+  'The name was chosen by lot. The lot was burned. Nobody remembers why.',
+];
+function inspect(mesh, name, story) {
+  inspectables.push({ mesh, name, story });
+}
 const SIGN_COLORS = ['#ffcf7d', '#8fd8ff', '#ff9db8', '#a9ff8f', '#ffd0a1'];
 const SHOP_PALETTE = [0x5a3a2e, 0x3d4a5c, 0x5c3d4a, 0x46543d, 0x6b5a33, 0x3a3f52];
 const MAT_shop = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.72 });
@@ -777,6 +809,8 @@ function addShopsTo(gear, topY, count, dist, h, phase) {
     sign.position.set(Math.cos(a) * (dist + 1.56), topY + h - 0.55, Math.sin(a) * (dist + 1.56));
     sign.rotation.y = rotY;
     gear.spin.add(sign);
+    inspect(sign, SHOP_NAMES[shopIdx % SHOP_NAMES.length],
+      INSPECT_STORIES[shopIdx % INSPECT_STORIES.length]);
 
     shopIdx++;
   }
@@ -1606,6 +1640,42 @@ function updateTesla(dt) {
   }
   coilLight.intensity = night ? (lit > 0 ? 6 + rngT() * 10 : 1.2) * nightFactor : 0;
 }
+
+// ---------------------------------------------------------------- inspect wiring
+inspect(crownWheel, 'The Great Wheel',
+  'Seventy-two teeth, one turn a day. The wheel has not stopped since the founding, and the city does not intend to let it.');
+inspect(wheelPod, 'The Rim Pod',
+  'The pod rides the wheel\'s rim and sweeps the full circle each turn, keeping watch over the strata below.');
+inspect(crown.userData.beacon, 'The Crown Beacon',
+  'It blinks the watchword to the far gears; on clear nights the searchlight joins it.');
+
+const cardEl = document.getElementById('card');
+const cardNameEl = document.getElementById('cardName');
+const cardStoryEl = document.getElementById('cardStory');
+const raycaster = new THREE.Raycaster();
+const pickNdc = new THREE.Vector2();
+let downX = 0, downY = 0;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  downX = e.clientX; downY = e.clientY;
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;  // that was a drag
+  pickNdc.set((e.clientX / window.innerWidth) * 2 - 1,
+    -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pickNdc, camera);
+  const hits = raycaster.intersectObjects(inspectables.map((it) => it.mesh), false);
+  if (hits.length > 0) {
+    const item = inspectables.find((it) => it.mesh === hits[0].object);
+    cardNameEl.textContent = item.name;
+    cardStoryEl.textContent = item.story;
+    cardEl.style.display = 'block';
+  } else {
+    cardEl.style.display = 'none';
+  }
+});
+document.getElementById('cardClose').addEventListener('click', () => {
+  cardEl.style.display = 'none';
+});
 
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();

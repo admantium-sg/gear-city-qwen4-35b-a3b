@@ -45,6 +45,18 @@
   #card h2 { margin: 0 24px 6px 0; font-size: 14px; letter-spacing: .1em; }
   #card p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #c3cddd; }
   #cardClose { position: absolute; top: 8px; right: 8px; padding: 1px 7px; }
+  #bars { position: fixed; inset: 0; z-index: 9; pointer-events: none; display: none; }
+  #bars .bar { position: absolute; left: 0; right: 0; height: 9vh; background: #000; }
+  #bars .top { top: 0; }
+  #bars .bottom { bottom: 0; }
+  #photoBar {
+    position: fixed; bottom: calc(9vh + 12px); left: 50%; transform: translateX(-50%);
+    z-index: 11; display: none; gap: 8px;
+  }
+  body.photo #hud, body.photo #hint { display: none; }
+  body.photo #card { display: none !important; }
+  body.photo #bars { display: block; }
+  body.photo #photoBar { display: flex; }
 </style>
 </head>
 <body>
@@ -59,6 +71,11 @@
   <button id="cardClose" title="close">✕</button>
   <h2 id="cardName"></h2>
   <p id="cardStory"></p>
+</div>
+<div id="bars"><div class="bar top"></div><div class="bar bottom"></div></div>
+<div id="photoBar">
+  <button id="photoSave">save PNG</button>
+  <button id="photoExit">exit</button>
 </div>
 <div id="nogl">Gear City needs WebGL to run.<br/>Please open it in a current browser with hardware acceleration enabled.</div>
 
@@ -101,7 +118,7 @@ const strata = {
 // ---------------------------------------------------------------- renderer
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 } catch (err) {
   document.getElementById('nogl').style.display = 'grid';
   throw err;
@@ -2039,6 +2056,34 @@ function updateFly(dt) {
   if (k.has('KeyE')) camera.position.y += sp;
   if (k.has('KeyQ')) camera.position.y -= sp;
   camera.position.y = Math.max(camera.position.y, 2);    // never under the bedplate
+}
+
+// ---------------------------------------------------------------- photo mode
+// hide the chrome, letterbox the frame, and save what you see as a PNG;
+// P saves, Esc leaves, the buttons do the same for mouse-only hands
+const photoBtn = document.createElement('button');
+photoBtn.textContent = 'photo';
+photoBtn.addEventListener('click', () => {
+  document.body.classList.toggle('photo');
+});
+speedsEl.appendChild(photoBtn);
+
+document.getElementById('photoExit').addEventListener('click', () => {
+  document.body.classList.remove('photo');
+});
+document.getElementById('photoSave').addEventListener('click', savePhoto);
+window.addEventListener('keydown', (e) => {
+  if (!document.body.classList.contains('photo')) return;
+  if (e.code === 'KeyP') savePhoto();
+  else if (e.code === 'Escape') document.body.classList.remove('photo');
+});
+
+function savePhoto() {
+  composer.render();                       // a fresh frame under the cursor
+  const a = document.createElement('a');
+  a.href = renderer.domElement.toDataURL('image/png');
+  a.download = 'gear-city-' + Date.now() + '.png';
+  a.click();
 }
 
 

@@ -28,8 +28,8 @@ which, and the whole city breathes with one master rotation.
   external dependency and the only way to keep the file reviewable.
 - **Photorealism goals** within that budget:
   - PBR materials (`MeshStandardMaterial` / `MeshPhysicalMaterial`) with
-    metalness/roughness, procedural canvas textures (brushed metal, rust,
-    road markings, window grids, signage).
+    metalness/roughness, procedural canvas textures (road markings with lane
+    dashes, window grids, signage, steam puffs).
   - Image-based lighting from a procedural environment (PMREM) so metals
     reflect something believable.
   - ACES filmic tone mapping, soft shadows, fog for depth.
@@ -66,7 +66,7 @@ hundreds of gears cheaply.
 
 | Layer | Height | Role |
 |-------|--------|------|
-| Bedplate | y ≈ 0 | the dark foundation disc; oil canals, steam vents |
+| Bedplate | y ≈ 0 | the dark foundation disc; steam vents, rim lamps |
 | Undercroft | y ≈ 6–14 | slow great wheels (r 30–60), the master drive |
 | Street level | y ≈ 18–26 | the inhabited ring: shops, roads, people |
 | Midtown | y ≈ 40–70 | apartment gears, transfer stations, elevators |
@@ -82,12 +82,13 @@ drives the bedplate ring; every meshed pair obeys
 at every frame — no slip, no clipping. Rotation is accumulated per gear per
 frame; the whole city is one deterministic clockwork.
 
-**Lateral motion.** Two districts ride on **rack & pinion**: a gear platform
-translates along a toothed rack rail, driven by a pinion whose rotation is
-converted to travel (`x = ω·r·t`). One is a moving market barge that slides
-across the street ring; one is a transfer station that shuttles between the
-street ring and midtown. Gears on a moving platform keep turning relative to
-it, so the platform reads as a machine, not a set piece.
+**Lateral motion.** A market **barge** rides a **rack & pinion** drive: a
+toothed rack spans the street ring and four pinions under the barge convert
+their rotation to travel (`x = A·sin(ωt)`, pinion angle `−x/r`), so the
+district visibly slides back and forth on its rack. Gears and stalls on the
+moving platform keep their own motion relative to it, so the barge reads as a
+machine, not a set piece. The vertical counterpart to the rack is the gear
+elevator below.
 
 **Vertical motion.** **Gear elevators**: vertical columns carry a cabin between
 strata; a tall scroll gear turns and a chain of counter-rotating cog pairs
@@ -98,15 +99,14 @@ around the arc.
 
 ## 5. Life in the city
 
-- **People.** Instanced low-poly figures (capsule body, head, swinging legs)
-  walk closed loops along the streets of each inhabited gear; a few ride the
-  moving barge and the elevators. Walkers keep their own speed and lane offset;
-  at night fewer walk, and the windows glow instead.
-- **Vehicles.** Cog-cars and a tram run ring roads etched on the big gear
-  faces (road texture with lane markings baked into the gear material).
-  Vehicles follow the ring path, bank into curves, and carry head/tail lights
-  that switch on at dusk. The tram is a multi-car string that rides the
-  lateral transfer station.
+- **People.** Instanced low-poly figures (capsule body, head) walk closed
+  loops along the streets of each inhabited gear; riders circle the barge's
+  stalls and ride the elevator cabins. Walkers keep their own speed and
+  direction; at night the crowd thins (the instanced count shrinks) and the
+  windows glow instead.
+- **Vehicles.** Cog-cars run ring roads etched on the big gear faces (road
+  texture with lane markings); each carries head lights that switch on at
+  dusk. The tram is a three-car string on the plaza's ring road.
 - **Shops.** Boxes with canvas-texture signage (GEAR & GRUB, THE COG &
   ANVIL, OIL & SONS, NIGHT SHIFT…), awnings, stall canopies and display
   windows. Signage is emissive; shop windows brighten at night.
@@ -129,10 +129,10 @@ noon blue), plus a Points starfield that fades in at night and a moon disc.
 Fog colour tracks the sky so the city dissolves into the horizon at dusk.
 
 **Ignition.** A single `nightFactor` (0 by day, 1 deep night, smooth at
-dawn/dusk) drives everything artificial: window emissive intensity, neon
-signs, lamppost glow, vehicle headlights, steam plume lighting, and the
-bloom strength itself (higher at night). By day the city is metal and
-shadow; by night it is light.
+dawn/dusk) drives everything artificial: signage, neon tubes, window grids,
+lamppost glow, vehicle headlights, the crown beacon's pulse, the thinned
+crowd, and the bloom strength itself (higher at night). By day the city is
+metal and shadow; by night it is light.
 
 **Pipeline.** `EffectComposer`: RenderPass → UnrealBloomPass (threshold
 ~0.85, strength animated with nightFactor) → OutputPass. Renderer: ACES

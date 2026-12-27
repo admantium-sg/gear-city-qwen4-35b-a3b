@@ -179,7 +179,7 @@ list when its pull request is merged.
 - [x] **Fireworks** — rockets rise over the night district after dark and
   burst into sparks.
 - [x] **Shooting stars** — meteors streak across the night sky, now and then.
-- [ ] **Aurora** — curtains of light ripple above the crown on clear nights.
+- [x] **Aurora** — curtains of light ripple above the crown on clear nights.
 - [ ] **Beacon sweep** — the crown beacon turns into a lighthouse: a beam
   sweeps the city at night.
 - [ ] **Tesla coil** — electric arcs crackle from a coil on the crown

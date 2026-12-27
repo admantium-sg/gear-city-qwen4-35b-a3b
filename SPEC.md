@@ -189,7 +189,7 @@ list when its pull request is merged.
 - [x] **Cinematic tour** — a tour mode flies the camera past the landmarks,
   one after another.
 - [x] **Fly mode** — take the controls: fly the camera with WASD and Q/E.
-- [ ] **Photo mode** — hide the HUD, add letterbox bars, save a PNG snapshot.
+- [x] **Photo mode** — hide the HUD, add letterbox bars, save a PNG snapshot.
 - [ ] **Minimap** — a top-down chart of the city with the camera's position
   and heading.
 - [ ] **Saved settings & quality** — quality presets and the time speed,

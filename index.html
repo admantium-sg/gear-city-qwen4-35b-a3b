@@ -531,6 +531,15 @@ const bargePinions = [];
     canopy.position.set(sx, 5.9, sz);
     canopy.rotation.z = 0.12;
     barge.add(canopy);
+    // paper lanterns under the canopy: the market lights up at dusk
+    for (const lx of [-1.6, 1.6]) {
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.42, 8), IGNITE.lantern);
+      lamp.position.set(sx + lx, 5.35, sz);
+      barge.add(lamp);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 4), MAT.iron);
+      cord.position.set(sx + lx, 5.75, sz);
+      barge.add(cord);
+    }
   }
   for (const [cx, cz] of [[-3, 2.6], [3.2, -2.4], [9, -1]]) {
     const crate = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), MAT.iron);
@@ -801,6 +810,7 @@ const IGNITE = {
   lamp: new THREE.MeshStandardMaterial({ color: 0x241c0c, emissive: 0xffc46a, emissiveIntensity: 0 }),
   head: new THREE.MeshStandardMaterial({ color: 0x332f22, emissive: 0xfff3c0, emissiveIntensity: 0 }),
   grid: new THREE.MeshStandardMaterial({ color: 0x14161c, emissive: 0xffffff, emissiveMap: gridTexture, emissiveIntensity: 0 }),
+  lantern: new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffb14a, emissiveIntensity: 0 }),
 };
 
 // ---------------------------------------------------------------- shops
@@ -1650,6 +1660,7 @@ function updateDayNight() {
   IGNITE.lamp.emissiveIntensity = 2.8 * nightFactor;
   IGNITE.head.emissiveIntensity = 3.4 * nightFactor;
   IGNITE.grid.emissiveIntensity = 1.6 * nightFactor;
+  IGNITE.lantern.emissiveIntensity = 2.4 * nightFactor;
   const beaconMat = crown.userData.beacon.material;
   beaconMat.emissiveIntensity =
     nightFactor * (1.6 + 1.4 * Math.pow(Math.sin(machineTime * 0.5), 2));

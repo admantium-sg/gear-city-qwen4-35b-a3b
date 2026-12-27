@@ -204,7 +204,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   hour.
 - [x] **F16 · Night train** — a steam locomotive and its coaches run the
   outer ring road of the plaza.
-- [ ] **F17 · Market lanterns** — the barge stalls hang lanterns that light
+- [x] **F17 · Market lanterns** — the barge stalls hang lanterns that light
   up at dusk.
 - [ ] **F18 · Sparks** — the meshing teeth throw sparks where the metal
   grinds.

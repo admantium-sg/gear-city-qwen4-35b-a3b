@@ -1035,6 +1035,44 @@ scene.add(carInst, carLightInst);
   carInst.instanceColor.needsUpdate = true;
 }
 
+// ---------------------------------------------------------------- hover traffic
+// small pods drift between the strata on their rotors, bobbing on the columns
+const hoverCount = 12;
+const hoverBodyGeo = (() => {
+  const body = new THREE.BoxGeometry(1.7, 0.5, 0.85);
+  body.translate(0, 0.42, 0);
+  const pod = new THREE.SphereGeometry(0.5, 10, 8);
+  pod.scale(1, 0.55, 1);
+  pod.translate(0, 0.08, 0);
+  const rotor = new THREE.TorusGeometry(0.55, 0.07, 6, 12);
+  rotor.rotateX(Math.PI / 2);
+  rotor.translate(0, -0.35, 0);
+  return mergeGeometries([body, pod, rotor]);
+})();
+const hoverLightGeo = (() => {
+  const l = new THREE.BoxGeometry(0.12, 0.12, 0.3);
+  l.translate(0.85, 0.42, 0);
+  return l;
+})();
+const hoverInst = new THREE.InstancedMesh(hoverBodyGeo, MAT_carBody, hoverCount);
+const hoverLightInst = new THREE.InstancedMesh(hoverLightGeo, IGNITE.head, hoverCount);
+hoverInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+hoverLightInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+hoverInst.castShadow = true;
+hoverInst.frustumCulled = false;
+hoverLightInst.frustumCulled = false;
+scene.add(hoverInst, hoverLightInst);
+const hovers = [];
+for (let i = 0; i < hoverCount; i++) {
+  hovers.push({
+    r: 55 + rng() * 95,
+    y: 34 + rng() * 34,
+    speed: 0.05 + rng() * 0.09,
+    dir: i % 2 ? 1 : -1,
+    phase: rng() * Math.PI * 2,
+  });
+}
+
 // the tram: three cars strung along the plaza's ring road
 const tramCars = [];
 for (let i = 0; i < 3; i++) {
@@ -1120,6 +1158,19 @@ function updateLife() {
   }
   carInst.instanceMatrix.needsUpdate = true;
   carLightInst.instanceMatrix.needsUpdate = true;
+
+  for (let i = 0; i < hoverCount; i++) {
+    const h = hovers[i];
+    const a = h.phase + h.dir * h.speed * mechTime;
+    const bob = Math.sin(mechTime * 2 + h.phase) * 0.5;
+    _q.setFromEuler(_e.set(0, -a - h.dir * Math.PI / 2, 0));
+    _v.set(Math.cos(a) * h.r, h.y + bob, Math.sin(a) * h.r);
+    _local.compose(_v, _q, _one);
+    hoverInst.setMatrixAt(i, _local);
+    hoverLightInst.setMatrixAt(i, _local);
+  }
+  hoverInst.instanceMatrix.needsUpdate = true;
+  hoverLightInst.instanceMatrix.needsUpdate = true;
 
   for (let i = 0; i < tramCars.length; i++) {
     const a = 0.6 + 0.08 * mechTime + i * (3.4 / 30);

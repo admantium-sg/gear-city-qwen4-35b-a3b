@@ -178,7 +178,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
 - [x] **F3 · Clockwork dirigible** — a brass airship crosses the sky above
   the Crown on a slow circular course, propellers turning, running lights
   blinking.
-- [ ] **F4 · Hover traffic** — small hover cars drift in lanes between the
+- [x] **F4 · Hover traffic** — small hover cars drift in lanes between the
   strata, bobbing on their rotors, headlights on after dark.
 - [ ] **F5 · Pigeons** — a flock of birds wheels over the plaza, flapping.
 - [ ] **F6 · Fireflies** — glowing points drift over the streets after dusk

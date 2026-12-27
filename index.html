@@ -1496,11 +1496,13 @@ const beamMat = new THREE.MeshBasicMaterial({
   const beamGeo = new THREE.ConeGeometry(9, 95, 24, 1, true);
   beamGeo.translate(0, -47.5, 0);               // apex at the origin, beam down -y
   for (const flip of [0, Math.PI]) {
+    const holder = new THREE.Group();
+    holder.rotation.y = flip;                   // the two beams oppose
     const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.rotation.x = Math.PI / 2;              // lay the beam along -z / +z
-    beam.rotation.y = flip;
+    beam.rotation.x = Math.PI / 2;              // lay the beam along -z
     beam.frustumCulled = false;
-    beamPivot.add(beam);
+    holder.add(beam);
+    beamPivot.add(holder);
   }
 }
 

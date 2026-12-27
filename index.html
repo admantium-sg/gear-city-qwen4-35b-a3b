@@ -1512,6 +1512,101 @@ function updateBeacon() {
   beamPivot.visible = nightFactor > 0.05;
 }
 
+// ---------------------------------------------------------------- tesla coil
+// after dark the coil on the crown platform spits jagged arcs: short-lived
+// bolts re-jittered every frame, striking the platform or the air above it
+const COIL_TOP = new THREE.Vector3(20, 98.7, -18);   // world: platform top is y=90
+{
+  const coil = new THREE.Group();
+  coil.position.set(20, 90, -18);
+  scene.add(coil);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.0, 1.2, 16), MAT.iron);
+  base.position.y = 0.6;
+  base.castShadow = true;
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.35, 7, 12), MAT.copper);
+  column.position.y = 4.7;
+  column.castShadow = true;
+  coil.add(base, column);
+  const ringGeo = new THREE.TorusGeometry(1.35, 0.14, 8, 20);
+  for (let i = 0; i < 5; i++) {
+    const ring = new THREE.Mesh(ringGeo, MAT.brass);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 2.1 + i * 1.15;
+    coil.add(ring);
+  }
+  const topLoad = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.5, 12, 24), MAT.steel);
+  topLoad.position.y = 8.7;
+  topLoad.castShadow = true;
+  coil.add(topLoad);
+}
+const coilLight = new THREE.PointLight(0x9fd4ff, 0, 34, 2);
+coilLight.position.copy(COIL_TOP);
+scene.add(coilLight);
+
+const ARC_SEGS = 9;
+const arcMat = new THREE.LineBasicMaterial({
+  color: 0xbfe8ff, transparent: true, opacity: 0.9,
+  blending: THREE.AdditiveBlending, depthWrite: false,
+});
+const rngT = mulberry32(3517);
+const arcs = [];
+for (let i = 0; i < 3; i++) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ARC_SEGS + 1) * 3), 3));
+  const line = new THREE.Line(geo, arcMat);
+  line.frustumCulled = false;
+  line.visible = false;
+  scene.add(line);
+  arcs.push({ line, life: 0, next: rngT() * 2 });
+}
+
+function fillArc(arc, tx, ty, tz) {
+  const pos = arc.line.geometry.attributes.position;
+  for (let i = 0; i <= ARC_SEGS; i++) {
+    const t = i / ARC_SEGS;
+    const j = Math.sin(Math.PI * t) * 1.5;      // jitter dies at both ends
+    pos.array[i * 3] = COIL_TOP.x + (tx - COIL_TOP.x) * t + (rngT() - 0.5) * j * 2;
+    pos.array[i * 3 + 1] = COIL_TOP.y + (ty - COIL_TOP.y) * t + (rngT() - 0.5) * j;
+    pos.array[i * 3 + 2] = COIL_TOP.z + (tz - COIL_TOP.z) * t + (rngT() - 0.5) * j * 2;
+  }
+  pos.needsUpdate = true;
+}
+
+function updateTesla(dt) {
+  const night = nightFactor > 0.35;
+  let lit = 0;
+  for (const arc of arcs) {
+    if (!night) { arc.line.visible = false; arc.life = 0; continue; }
+    arc.life -= dt;
+    if (arc.life <= 0) {
+      arc.next -= dt;
+      if (arc.next <= 0) {
+        // strike the platform near the coil, or arc up into the air
+        let tx, ty, tz;
+        if (rngT() < 0.72) {
+          const a = rngT() * Math.PI * 2;
+          const r = 4 + rngT() * 9;               // stays on the 44-wide platform
+          tx = 20 + Math.cos(a) * r; ty = 90.3; tz = -18 + Math.sin(a) * r;
+          arc.life = 0.08 + rngT() * 0.25;
+        } else {
+          tx = COIL_TOP.x + (rngT() - 0.5) * 16;
+          ty = COIL_TOP.y + 3 + rngT() * 9;
+          tz = COIL_TOP.z + (rngT() - 0.5) * 16;
+          arc.life = 0.06 + rngT() * 0.18;
+        }
+        arc.target = [tx, ty, tz];
+        fillArc(arc, tx, ty, tz);
+        arc.next = 0.12 + rngT() * 0.8;
+      }
+      arc.line.visible = arc.life > 0;
+    } else {
+      fillArc(arc, arc.target[0], arc.target[1], arc.target[2]);  // re-jitter
+    }
+    if (arc.line.visible) lit++;
+  }
+  coilLight.intensity = night ? (lit > 0 ? 6 + rngT() * 10 : 1.2) * nightFactor : 0;
+}
+
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -1811,6 +1906,7 @@ function animate() {
   updateMeteors(dt);
   updateAurora();
   updateBeacon();
+  updateTesla(dt);
   updateDayNight();
   updateAirships();
   updatePigeons();

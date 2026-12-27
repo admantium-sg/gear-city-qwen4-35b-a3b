@@ -200,7 +200,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   own rhythm instead of burning flat.
 - [x] **F14 · Clock tower** — a tower on the plaza with a working clock face
   that shows the city clock.
-- [ ] **F15 · The hour chimes** — the tower swings its bell and rings on the
+- [x] **F15 · The hour chimes** — the tower swings its bell and rings on the
   hour.
 - [ ] **F16 · Night train** — a steam locomotive and its coaches run the
   outer ring road of the plaza.

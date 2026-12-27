@@ -928,25 +928,34 @@ const clockFaceTexture = canvasTexture(256, 256, (ctx) => {
 const clockHands = [];
 const clockTower = new THREE.Group();
 {
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.6, 18, 3.6), MAT.iron);
-  shaft.position.y = 9;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.6, 15, 3.6), MAT.iron);
+  shaft.position.y = 7.5;
   shaft.castShadow = true;
   shaft.receiveShadow = true;
   clockTower.add(shaft);
-  for (const y of [4.5, 9, 13.5]) {
+  for (const y of [3.5, 7.5, 11.5]) {
     const band = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.4, 3.9), MAT.brass);
     band.position.y = y;
     clockTower.add(band);
   }
+  // open belfry: the bell hangs between the posts
+  for (const px of [-1.5, 1.5]) {
+    for (const pz of [-1.5, 1.5]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.4, 0.34), MAT.iron);
+      post.position.set(px, 16.7, pz);
+      post.castShadow = true;
+      clockTower.add(post);
+    }
+  }
   const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 3.2, 4), MAT.copper);
-  roof.position.y = 19.6;
+  roof.position.y = 19.4;
   roof.rotation.y = Math.PI / 4;
   roof.castShadow = true;
   clockTower.add(roof);
   const faceMat = new THREE.MeshStandardMaterial({ map: clockFaceTexture, roughness: 0.72, metalness: 0.05 });
   for (const side of [1, -1]) {
     const faceGroup = new THREE.Group();
-    faceGroup.position.set(0, 15, side * 1.82);
+    faceGroup.position.set(0, 12.6, side * 1.82);
     if (side < 0) faceGroup.rotation.y = Math.PI;
     const face = new THREE.Mesh(new THREE.CircleGeometry(1.6, 32), faceMat);
     faceGroup.add(face);
@@ -968,6 +977,36 @@ const clockTower = new THREE.Group();
     'Two faces, one hour: the hands of the tower read the same clock as the HUD.'];
 }
 plaza.spin.add(clockTower);
+
+// the bell of the tower: it swings and rings on the hour
+const bell = new THREE.Group();
+{
+  const bellBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.85, 1.1, 14, 1, true), MAT.brass);
+  bellBody.position.y = -0.55;
+  bellBody.castShadow = true;
+  bell.add(bellBody);
+  bell.position.set(0, 17.3, 0);
+  clockTower.add(bell);
+}
+let lastHour = -1;
+let chimeAge = -1;
+
+function updateChime(dt) {
+  const h = Math.floor(simTime());
+  if (h !== lastHour) {
+    lastHour = h;
+    chimeAge = 0;
+    if (audio.on && audio.ctx) ringBell(audio.ctx.currentTime, (h % 12) || 12);
+  }
+  if (chimeAge < 0) return;
+  chimeAge += dt;
+  bell.rotation.z = Math.sin(chimeAge * 9) * 0.4 * Math.exp(-chimeAge * 1.1);
+  if (chimeAge > 4) {
+    chimeAge = -1;
+    bell.rotation.z = 0;
+  }
+}
 
 function updateClockHands() {
   const t = simTime();
@@ -1391,6 +1430,7 @@ function updateLife() {
   updateBirds();
   updateFireflies();
   updateClockHands();
+  updateChime(dt);
 
   for (let i = 0; i < tramCars.length; i++) {
     const a = 0.6 + 0.08 * mechTime + i * (3.4 / 30);
@@ -1806,6 +1846,26 @@ function clank(t, pitch) {
   g2.connect(audio.master);
   o2.start(t);
   o2.stop(t + 0.15);
+}
+
+function ringBell(t, strikes) {
+  const ctx = audio.ctx;
+  for (let s = 0; s < strikes; s++) {
+    const at = t + s * 1.1;
+    for (const [ratio, gain] of [[1, 0.18], [2.0, 0.07], [2.76, 0.05], [4.07, 0.03]]) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = 440 * ratio;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(gain, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 2.2);
+      o.connect(g);
+      g.connect(audio.master);
+      o.start(at);
+      o.stop(at + 2.3);
+    }
+  }
 }
 
 function updateAudio() {

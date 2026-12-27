@@ -198,7 +198,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   cones over the streets.
 - [x] **F13 · Flickering neon** — every sign and neon tube flickers on its
   own rhythm instead of burning flat.
-- [ ] **F14 · Clock tower** — a tower on the plaza with a working clock face
+- [x] **F14 · Clock tower** — a tower on the plaza with a working clock face
   that shows the city clock.
 - [ ] **F15 · The hour chimes** — the tower swings its bell and rings on the
   hour.

@@ -1430,6 +1430,58 @@ function updateMeteors(dt) {
   }
 }
 
+// ---------------------------------------------------------------- aurora
+// curtains of light ripple above the crown on clear nights: two open
+// cylinder bands whose shader waves vertical bands of green-to-violet
+const auroraVert = /* glsl */`uniform float uTime; varying vec2 vUv;
+void main() {
+  vUv = uv;
+  vec3 p = position;
+  p.x += sin(uv.x * 14.0 + uTime * 0.7) * 3.0;
+  p.z += cos(uv.x * 11.0 + uTime * 0.5) * 3.0;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+const auroraFrag = /* glsl */`uniform float uTime; uniform float uOpacity; uniform float uSeed;
+varying vec2 vUv;
+void main() {
+  float x = vUv.x + uSeed;
+  float band = sin(x * 22.0 + sin(x * 6.0 + uTime * 0.5) * 4.0 + uTime * 0.9);
+  band = smoothstep(-0.2, 0.9, band);
+  float vert = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+  vec3 col = mix(vec3(0.1, 0.9, 0.5), vec3(0.2, 0.5, 0.9), vUv.y);
+  col = mix(col, vec3(0.6, 0.3, 0.9), smoothstep(0.6, 1.0, vUv.y));
+  gl_FragColor = vec4(col, band * vert * uOpacity);
+}`;
+function makeAurora(rIn, rOut, h, y, seed, spin) {
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: auroraVert, fragmentShader: auroraFrag,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uSeed: { value: seed } },
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(rIn, rOut, h, 96, 1, true), mat);
+  mesh.position.y = y;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return { mesh, mat, spin };
+}
+const auroras = [
+  makeAurora(230, 270, 100, 210, 0.0, 0.010),
+  makeAurora(300, 350, 130, 250, 0.37, -0.007),
+];
+
+function updateAurora() {
+  // clear nights only: the storm veil keeps the sky to itself
+  const op = nightFactor * (1 - weather.factor) * 0.5;
+  for (const a of auroras) {
+    a.mat.uniforms.uTime.value = clock.elapsedTime;
+    a.mat.uniforms.uOpacity.value = op;
+    a.mesh.visible = op > 0.01;
+    a.mesh.rotation.y = clock.elapsedTime * a.spin;
+  }
+}
+
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -1727,6 +1779,7 @@ function animate() {
   updateWeather(dt);
   updateFireworks(dt);
   updateMeteors(dt);
+  updateAurora();
   updateDayNight();
   updateAirships();
   updatePigeons();

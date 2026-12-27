@@ -1295,6 +1295,20 @@ function updateWeather() {
   weatherEl.textContent = weatherName;
 }
 
+// wet metal: the rain darkens the surfaces and turns them mirror-smooth
+const WET_MATS = [roadMat, MAT.brass, MAT.copper, MAT.steel, MAT.iron];
+const wetBase = WET_MATS.map((m) => ({ m, r: m.roughness, t: m.metalness }));
+let wetness = 0;
+
+function updateWetness() {
+  const target = weatherName === 'rain' ? 1 : 0;
+  wetness += (target - wetness) * 0.03;
+  for (const b of wetBase) {
+    b.m.roughness = b.r * (1 - 0.72 * wetness);
+    b.m.metalness = b.t + 0.3 * wetness;
+  }
+}
+
 // ---------------------------------------------------------------- simulation clock
 // machineTime is the one clock of the city: gears, vehicles and people all
 // read from it, and the time of day is derived from it. Pause freezes all.
@@ -1388,6 +1402,7 @@ function animate() {
 
   updateDayNight();
   updateWeather();
+  updateWetness();
   // refresh world matrices once, then place the instanced life on them
   scene.updateMatrixWorld();
   updateLife();

@@ -173,7 +173,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
 - [x] **F1 · Weather cycle** — the sky cycles through clear, rain, fog and
   snow every few sim hours; rain and snow fall as instanced particles, fog
   pulls the horizon in.
-- [ ] **F2 · Wet streets** — while it rains the road surfaces and the gear
+- [x] **F2 · Wet streets** — while it rains the road surfaces and the gear
   metal darken and turn mirror-smooth, then dry out again.
 - [ ] **F3 · Clockwork dirigible** — a brass airship crosses the sky above
   the Crown on a slow circular course, propellers turning, running lights

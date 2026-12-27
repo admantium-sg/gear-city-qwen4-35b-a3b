@@ -1482,6 +1482,34 @@ function updateAurora() {
   }
 }
 
+// ---------------------------------------------------------------- beacon sweep
+// a lighthouse beam turns from the crown's beacon mast after dark: two
+// opposing additive cones sweeping the city, their light fading with day
+const beamPivot = new THREE.Group();
+beamPivot.position.set(34, -16.5, 20);          // the top of the beacon mast
+crown.add(beamPivot);
+const beamMat = new THREE.MeshBasicMaterial({
+  color: 0xffe9b8, transparent: true, opacity: 0,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+});
+{
+  const beamGeo = new THREE.ConeGeometry(9, 95, 24, 1, true);
+  beamGeo.translate(0, -47.5, 0);               // apex at the origin, beam down -y
+  for (const flip of [0, Math.PI]) {
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.rotation.x = Math.PI / 2;              // lay the beam along -z / +z
+    beam.rotation.y = flip;
+    beam.frustumCulled = false;
+    beamPivot.add(beam);
+  }
+}
+
+function updateBeacon() {
+  beamPivot.rotation.y = clock.elapsedTime * 0.7;
+  beamMat.opacity = nightFactor * 0.14;
+  beamPivot.visible = nightFactor > 0.05;
+}
+
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -1780,6 +1808,7 @@ function animate() {
   updateFireworks(dt);
   updateMeteors(dt);
   updateAurora();
+  updateBeacon();
   updateDayNight();
   updateAirships();
   updatePigeons();

@@ -1170,6 +1170,78 @@ function updatePigeons() {
   pigeonWingLInst.instanceMatrix.needsUpdate = true;
 }
 
+// ---------------------------------------------------------------- weather: rain & thunderstorms
+// storms roll through on the sim clock: a great storm every ~26 sim hours
+// and a quick shower every ~7; the rain falls around the camera in real
+// time and lightning flashes while the sky is heavy
+function stormAt(t) {
+  const env = (period, a0, a1) => {
+    const f = ((t / period) % 1 + 1) % 1;
+    return (f < a0 || f > a1) ? 0 : Math.sin(Math.PI * (f - a0) / (a1 - a0));
+  };
+  return Math.min(1, env(93600, 0.60, 0.76) + 0.45 * env(26280, 0.18, 0.30));
+}
+const weather = { factor: 0 };
+
+const RAIN_N = 1400;
+const rainPos = new Float32Array(RAIN_N * 3);
+const rainSpeed = new Float32Array(RAIN_N);
+const rngW = mulberry32(889);
+for (let i = 0; i < RAIN_N; i++) {
+  rainPos[i * 3] = (rngW() - 0.5) * 160;
+  rainPos[i * 3 + 1] = (rngW() - 0.5) * 80;
+  rainPos[i * 3 + 2] = (rngW() - 0.5) * 160;
+  rainSpeed[i] = 38 + rngW() * 26;
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.PointsMaterial({
+  color: 0x9fb4cc, size: 0.4, transparent: true, opacity: 0, depthWrite: false,
+});
+const rain = new THREE.Points(rainGeo, rainMat);
+rain.frustumCulled = false;
+rain.visible = false;
+scene.add(rain);
+
+const lightning = new THREE.DirectionalLight(0xe8f0ff, 0);
+lightning.position.set(60, 300, -40);
+scene.add(lightning);
+let flashT = 1.5;
+let flash = 0;
+
+function updateWeather(dt) {
+  weather.factor = stormAt(machineTime);
+  rainMat.opacity = weather.factor * 0.5;
+  rain.visible = weather.factor > 0.02;
+  if (!rain.visible) {
+    lightning.intensity = 0;
+    flash = 0;
+    return;
+  }
+  // the curtain of rain rides with the camera; drops fall and wrap inside a
+  // 160 × 80 × 160 box around it, drifting with the wind
+  rain.position.copy(camera.position);
+  for (let i = 0; i < RAIN_N; i++) {
+    let y = rainPos[i * 3 + 1] - rainSpeed[i] * dt;
+    let x = rainPos[i * 3] + 7 * dt;
+    if (y < -40) y += 80;
+    if (x > 80) x -= 160;
+    rainPos[i * 3] = x;
+    rainPos[i * 3 + 1] = y;
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+
+  if (weather.factor > 0.45) {
+    flashT -= dt;
+    if (flashT <= 0) {
+      flash = 2.5 + rngW() * 3.5;
+      flashT = 0.7 + rngW() * 2.6;
+    }
+  }
+  flash = Math.max(0, flash - dt * 26);
+  lightning.intensity = flash * weather.factor;
+}
+
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -1336,7 +1408,7 @@ function updateDayNight() {
   moon.position.set(-dx * 420, -dy * 420, -dz * 420);
   moon.intensity = 0.5 * Math.max(0, -el + 0.05);
 
-  hemi.intensity = 0.14 + 0.42 * dayness;
+  hemi.intensity = (0.14 + 0.42 * dayness) * (1 - 0.35 * weather.factor);
   hemi.color.lerpColors(_nightHemi, _dayHemi, dayness);
 
   scene.fog.color.lerpColors(_nightFog, _dayFog, dayness);
@@ -1423,7 +1495,7 @@ function updateHud() {
   const h = Math.floor(t) % 24;
   const m = Math.floor((t - Math.floor(t)) * 60);
   clockEl.textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-  phaseEl.textContent = phaseName(t);
+  phaseEl.textContent = phaseName(t) + (weather.factor > 0.35 ? ' · storm' : '');
 }
 
 // ---------------------------------------------------------------- main loop
@@ -1464,6 +1536,7 @@ function animate() {
   wheelPod.position.set(Math.cos(wa) * 30, Math.sin(wa) * 30, 0);
   wheelPod.rotation.z = wa - Math.PI / 2;
 
+  updateWeather(dt);
   updateDayNight();
   updateAirships();
   updatePigeons();

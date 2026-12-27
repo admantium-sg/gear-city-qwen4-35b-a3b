@@ -1092,6 +1092,84 @@ function updateAirships() {
   }
 }
 
+// ---------------------------------------------------------------- clockwork pigeons
+// instanced mechanical birds — a body and two wings each — in flocks that
+// wheel around the crown and the towers; the wings beat in real time
+const pigeons = [];
+{
+  const rngP = mulberry32(555);
+  const flocks = [
+    { x: 0, y: 138, z: 0, r0: 30, r1: 52, n: 10 },
+    { x: 88, y: 62, z: -42, r0: 16, r1: 30, n: 8 },
+    { x: 0, y: 44, z: 0, r0: 40, r1: 62, n: 8 },
+  ];
+  for (const f of flocks) {
+    for (let i = 0; i < f.n; i++) {
+      pigeons.push({
+        ax: f.x, ay: f.y + (rngP() - 0.5) * 10, az: f.z,
+        r: f.r0 + rngP() * (f.r1 - f.r0),
+        speed: (0.08 + rngP() * 0.1) * (rngP() < 0.5 ? 1 : -1),
+        phase: rngP() * Math.PI * 2,
+        bob: rngP() * Math.PI * 2,
+      });
+    }
+  }
+}
+const MAT_pigeon = new THREE.MeshStandardMaterial({
+  color: 0x2e3138, metalness: 0.85, roughness: 0.5, side: THREE.DoubleSide,
+});
+const pigeonBodyGeo = (() => {
+  const g = new THREE.ConeGeometry(0.12, 0.55, 5);
+  g.rotateZ(-Math.PI / 2);          // nose along +X, the flight direction
+  return g;
+})();
+const pigeonWingGeo = (side) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+    0.32, 0, 0.06 * side,
+    -0.30, 0, 0.06 * side,
+    0.02, 0.10, 1.25 * side,
+  ]), 3));
+  g.computeVertexNormals();
+  return g;
+};
+const pigeonBodyInst = new THREE.InstancedMesh(pigeonBodyGeo, MAT.steel, pigeons.length);
+const pigeonWingRInst = new THREE.InstancedMesh(pigeonWingGeo(1), MAT_pigeon, pigeons.length);
+const pigeonWingLInst = new THREE.InstancedMesh(pigeonWingGeo(-1), MAT_pigeon, pigeons.length);
+const _qf = new THREE.Quaternion();
+for (const m of [pigeonBodyInst, pigeonWingRInst, pigeonWingLInst]) {
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.frustumCulled = false;
+  scene.add(m);
+}
+
+function updatePigeons() {
+  const flapT = clock.elapsedTime;    // wings beat in real time, not sim time
+  for (let i = 0; i < pigeons.length; i++) {
+    const p = pigeons[i];
+    const a = p.phase + p.speed * mechTime;
+    _v.set(
+      p.ax + Math.cos(a) * p.r,
+      p.ay + Math.sin(mechTime * 0.6 + p.bob) * 1.4,
+      p.az + Math.sin(a) * p.r);
+    const yaw = p.speed > 0 ? -a - Math.PI / 2 : -a + Math.PI / 2;
+    const flap = Math.sin(flapT * 11 + p.phase * 9) * 0.85;
+    _q.setFromEuler(_e.set(0, yaw, 0));
+    _local.compose(_v, _q, _one);
+    pigeonBodyInst.setMatrixAt(i, _local);
+    _q.multiply(_qf.setFromEuler(_e.set(flap, 0, 0)));
+    _local.compose(_v, _q, _one);
+    pigeonWingRInst.setMatrixAt(i, _local);
+    _q.setFromEuler(_e.set(0, yaw, 0));
+    _q.multiply(_qf.setFromEuler(_e.set(-flap, 0, 0)));
+    _local.compose(_v, _q, _one);
+    pigeonWingLInst.setMatrixAt(i, _local);
+  }
+  pigeonBodyInst.instanceMatrix.needsUpdate = true;
+  pigeonWingRInst.instanceMatrix.needsUpdate = true;
+  pigeonWingLInst.instanceMatrix.needsUpdate = true;
+}
+
 // ---------------------------------------------------------------- life update
 const _m4 = new THREE.Matrix4();
 const _local = new THREE.Matrix4();
@@ -1388,6 +1466,7 @@ function animate() {
 
   updateDayNight();
   updateAirships();
+  updatePigeons();
   // refresh world matrices once, then place the instanced life on them
   scene.updateMatrixWorld();
   updateLife();

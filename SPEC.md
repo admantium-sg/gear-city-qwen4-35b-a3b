@@ -175,7 +175,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   pulls the horizon in.
 - [x] **F2 · Wet streets** — while it rains the road surfaces and the gear
   metal darken and turn mirror-smooth, then dry out again.
-- [ ] **F3 · Clockwork dirigible** — a brass airship crosses the sky above
+- [x] **F3 · Clockwork dirigible** — a brass airship crosses the sky above
   the Crown on a slow circular course, propellers turning, running lights
   blinking.
 - [ ] **F4 · Hover traffic** — small hover cars drift in lanes between the

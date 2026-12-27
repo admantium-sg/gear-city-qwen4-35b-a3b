@@ -654,6 +654,48 @@ for (const sz of [10, -10]) {
   meshWith(g2, g1, a);
 }
 
+// ---------------------------------------------------------------- sky traffic: the dirigible
+// a brass airship crosses the sky above the Crown on a slow circular course
+const airship = new THREE.Group();
+const airshipProps = [];
+let airshipLamp;
+{
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), MAT.brass);
+  hull.scale.set(2.9, 1, 1);
+  hull.castShadow = true;
+  airship.add(hull);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(3.4, 8, 12), MAT.copper);
+  nose.rotation.z = -Math.PI / 2;
+  nose.position.x = 32;
+  airship.add(nose);
+  const gondola = new THREE.Mesh(new THREE.BoxGeometry(16, 2.4, 3), MAT.iron);
+  gondola.position.y = -9;
+  gondola.castShadow = true;
+  airship.add(gondola);
+  for (const s of [-1, 1]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(6, 7, 0.5), MAT.copper);
+    fin.position.set(-22, 2, s * 1.6);
+    fin.rotation.x = s * 0.2;
+    airship.add(fin);
+    const prop = new THREE.Group();
+    for (let b = 0; b < 2; b++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 5.4), MAT.steel);
+      blade.rotation.y = b * Math.PI / 2;
+      prop.add(blade);
+    }
+    prop.position.set(5, -9, s * 6);
+    airship.add(prop);
+    airshipProps.push(prop);
+  }
+  airshipLamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.6, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0x221100, emissive: 0xff6622, emissiveIntensity: 0 })
+  );
+  airshipLamp.position.set(-31, 1, 0);
+  airship.add(airshipLamp);
+}
+scene.add(airship);
+
 // ---------------------------------------------------------------- canvas textures
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
@@ -1399,6 +1441,14 @@ function animate() {
   const wa = 0.05 * mechTime + Math.PI / 2;
   wheelPod.position.set(Math.cos(wa) * 30, Math.sin(wa) * 30, 0);
   wheelPod.rotation.z = wa - Math.PI / 2;
+
+  // the dirigible crosses the sky
+  const aa = machineTime * 0.045;
+  airship.position.set(Math.cos(aa) * 190, 205 + Math.sin(aa * 0.7) * 5, Math.sin(aa) * 190);
+  airship.rotation.y = Math.atan2(-Math.cos(aa), -Math.sin(aa));
+  for (const p of airshipProps) p.rotation.y = machineTime * 4;
+  airshipLamp.material.emissiveIntensity =
+    nightFactor * (Math.sin(machineTime * 3) > 0 ? 3.2 : 0.2);
 
   updateDayNight();
   updateWeather();

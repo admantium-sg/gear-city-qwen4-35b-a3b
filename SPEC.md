@@ -188,7 +188,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   asks for sound.
 - [x] **F8 · Click to inspect** — clicking a shop, a landmark or a vehicle
   names it in an info panel.
-- [ ] **F9 · Camera presets** — HUD buttons fly the camera to the plaza, the
+- [x] **F9 · Camera presets** — HUD buttons fly the camera to the plaza, the
   Crown, the undercroft and the barge.
 - [ ] **F10 · Photo mode** — one button hides the HUD and writes the canvas
   out as a PNG.

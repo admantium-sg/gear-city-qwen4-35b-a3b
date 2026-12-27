@@ -1564,6 +1564,47 @@ barge.userData.info = ['The Market Barge',
 airship.userData.info = ['Clockwork Dirigible',
   'A brass airship on a slow circuit above the Crown.'];
 
+// ---------------------------------------------------------------- camera presets
+const camTween = {
+  active: false, t: 0, dur: 1.4,
+  fromPos: new THREE.Vector3(), toPos: new THREE.Vector3(),
+  fromTarget: new THREE.Vector3(), toTarget: new THREE.Vector3(),
+};
+
+function flyTo(px, py, pz, tx, ty, tz) {
+  camTween.active = true;
+  camTween.t = 0;
+  camTween.fromPos.copy(camera.position);
+  camTween.toPos.set(px, py, pz);
+  camTween.fromTarget.copy(controls.target);
+  camTween.toTarget.set(tx, ty, tz);
+  intro = false;
+}
+
+const CAM_PRESETS = [
+  ['PLAZA', 0, 42, 62, 0, 24, 0],
+  ['CROWN', 70, 150, 70, 0, 100, 0],
+  ['UNDERCROFT', 70, 14, 70, 0, 8, 0],
+  ['BARGE', 26, 48, 26, 0, 33, 0],
+];
+for (const [label, ...v] of CAM_PRESETS) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.addEventListener('click', () => flyTo(...v));
+  document.getElementById('tools').appendChild(b);
+}
+
+function updateCamTween(dt) {
+  if (!camTween.active) return;
+  camTween.t = Math.min(1, camTween.t + dt / camTween.dur);
+  const k = camTween.t < 0.5
+    ? 4 * camTween.t ** 3
+    : 1 - Math.pow(-2 * camTween.t + 2, 3) / 2;      // ease in-out cubic
+  camera.position.lerpVectors(camTween.fromPos, camTween.toPos, k);
+  controls.target.lerpVectors(camTween.fromTarget, camTween.toTarget, k);
+  if (camTween.t >= 1) camTween.active = false;
+}
+
 // ---------------------------------------------------------------- audio
 // a procedural score: the hum of the machine and the clank of meshing gears
 const audio = { ctx: null, master: null, on: false, nextClank: 0 };
@@ -1733,6 +1774,7 @@ function animate() {
   updateWeather();
   updateWetness();
   updateAudio();
+  updateCamTween(dt);
   // refresh world matrices once, then place the instanced life on them
   scene.updateMatrixWorld();
   updateLife();

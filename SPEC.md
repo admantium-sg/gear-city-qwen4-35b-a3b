@@ -186,7 +186,7 @@ list when its pull request is merged.
   platform after dark.
 - [x] **Click to inspect** — click a shop sign or a landmark to read its name
   and its story in a card.
-- [ ] **Cinematic tour** — a tour mode flies the camera past the landmarks,
+- [x] **Cinematic tour** — a tour mode flies the camera past the landmarks,
   one after another.
 - [ ] **Fly mode** — take the controls: fly the camera with WASD and Q/E.
 - [ ] **Photo mode** — hide the HUD, add letterbox bars, save a PNG snapshot.

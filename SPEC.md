@@ -178,7 +178,7 @@ list when its pull request is merged.
   gears, lightning flashes the sky.
 - [x] **Fireworks** — rockets rise over the night district after dark and
   burst into sparks.
-- [ ] **Shooting stars** — meteors streak across the night sky, now and then.
+- [x] **Shooting stars** — meteors streak across the night sky, now and then.
 - [ ] **Aurora** — curtains of light ripple above the crown on clear nights.
 - [ ] **Beacon sweep** — the crown beacon turns into a lighthouse: a beam
   sweeps the city at night.

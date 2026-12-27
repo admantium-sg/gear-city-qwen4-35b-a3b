@@ -2117,7 +2117,7 @@ function animate() {
     camera.position.z = Math.sin(a) * 260;
     camera.lookAt(controls.target);
   }
-  controls.update();
+  if (!fly.on) controls.update();   // fly owns the camera's look while it's lit
   composer.render();
 }
 scene.matrixWorldAutoUpdate = false;

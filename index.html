@@ -853,6 +853,7 @@ function addShopsTo(gear, topY, count, dist, h, phase) {
     const mat = new THREE.MeshStandardMaterial({
       map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0, color: 0x0a0a0a,
     });
+    mat.userData.seed = rng() * 100;
     IGNITE.signs.push(mat);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.95), mat);
     sign.position.set(Math.cos(a) * (dist + 1.56), topY + h - 0.55, Math.sin(a) * (dist + 1.56));
@@ -884,6 +885,7 @@ addShopsTo(plaza, STREET_TOP, 4, 22, 4.5, 0.4);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.9;
     const mat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, emissive: neonColors[i % 4], emissiveIntensity: 0 });
+    mat.userData.seed = rng() * 100;
     IGNITE.neon.push(mat);
     const tube = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.4, 0.35), mat);
     tube.position.set(Math.cos(a) * 14.2, STREET_TOP + 4.6, Math.sin(a) * 14.2);
@@ -1446,8 +1448,16 @@ function updateDayNight() {
   scene.environmentIntensity = 0.16 + 0.38 * dayness;
 
   // ignition: every artificial light reads nightFactor
-  for (const m of IGNITE.signs) m.emissiveIntensity = 1.7 * nightFactor;
-  for (const m of IGNITE.neon) m.emissiveIntensity = 2.6 * nightFactor;
+  for (const m of IGNITE.signs) {
+    const s = m.userData.seed || 0;
+    const stutter = Math.sin(machineTime * 1.7 + s * 3) > 0.99 ? 0.2 : 1;
+    m.emissiveIntensity = 1.7 * nightFactor * (0.82 + 0.18 * Math.sin(machineTime * 6 + s)) * stutter;
+  }
+  for (const m of IGNITE.neon) {
+    const s = m.userData.seed || 0;
+    const stutter = Math.sin(machineTime * 3.1 + s) > 0.9 ? 0.25 : 1;
+    m.emissiveIntensity = 2.6 * nightFactor * (0.7 + 0.3 * Math.sin(machineTime * 11 + s)) * stutter;
+  }
   IGNITE.window.emissiveIntensity = 1.5 * nightFactor;
   IGNITE.lamp.emissiveIntensity = 2.8 * nightFactor;
   IGNITE.head.emissiveIntensity = 3.4 * nightFactor;

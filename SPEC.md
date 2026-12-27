@@ -196,7 +196,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   the HUD.
 - [x] **F12 · Searchlights** — at night the Crown sweeps two searchlight
   cones over the streets.
-- [ ] **F13 · Flickering neon** — every sign and neon tube flickers on its
+- [x] **F13 · Flickering neon** — every sign and neon tube flickers on its
   own rhythm instead of burning flat.
 - [ ] **F14 · Clock tower** — a tower on the plaza with a working clock face
   that shows the city clock.

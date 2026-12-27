@@ -208,5 +208,5 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   up at dusk.
 - [x] **F18 · Sparks** — the meshing teeth throw sparks where the metal
   grinds.
-- [ ] **F19 · Help overlay** — a help panel with the keyboard shortcuts.
+- [x] **F19 · Help overlay** — a help panel with the keyboard shortcuts.
 - [ ] **F20 · Time scrubber** — a slider sets the hour of the day by hand.

@@ -44,6 +44,14 @@
     border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 9px 12px;
   }
   #info b { color: #ffd08a; letter-spacing: .04em; }
+  #help {
+    position: fixed; top: 14px; right: 14px; z-index: 10; display: none;
+    font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; line-height: 1.6;
+    color: #dbe4f0; background: rgba(10,14,22,.62); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 10px 14px;
+  }
+  #help b { color: #ffd08a; letter-spacing: .1em; }
+  #help td { padding-right: 14px; color: #9fb0c8; }
   body.photo #hud, body.photo #hint, body.photo #info { display: none; }
 </style>
 </head>
@@ -58,6 +66,19 @@
   <div class="row" id="tools"></div>
 </div>
 <div id="hint">drag to orbit · right-drag to pan · scroll to zoom</div>
+<div id="help">
+  <b>GEAR CITY — CONTROLS</b>
+  <table>
+    <tr><td>drag / right-drag / scroll</td><td>orbit · pan · zoom</td></tr>
+    <tr><td>space</td><td>pause and resume the clock</td></tr>
+    <tr><td>1 – 4</td><td>camera presets</td></tr>
+    <tr><td>p</td><td>photo mode (hide the HUD)</td></tr>
+    <tr><td>m</td><td>sound on / off</td></tr>
+    <tr><td>f</td><td>fullscreen</td></tr>
+    <tr><td>h</td><td>this panel</td></tr>
+    <tr><td>click a shop</td><td>its name and story</td></tr>
+  </table>
+</div>
 <div id="info"></div>
 <div id="nogl">Gear City needs WebGL to run.<br/>Please open it in a current browser with hardware acceleration enabled.</div>
 
@@ -2040,19 +2061,49 @@ const SPEEDS = [
   { label: '×600', scale: 600 },
   { label: '×3600', scale: 3600 },
 ];
-const speedButtons = SPEEDS.map((s) => {
+const speedButtons = SPEEDS.map((s, i) => {
   const b = document.createElement('button');
   b.textContent = s.label;
-  b.addEventListener('click', () => {
-    timeScale = s.scale;
-    paused = s.scale === 0;
-    speedButtons.forEach((x) => x.classList.remove('on'));
-    b.classList.add('on');
-  });
+  b.addEventListener('click', () => setSpeed(i));
   speedsEl.appendChild(b);
   return b;
 });
-speedButtons[2].classList.add('on');
+let activeSpeedIdx = 2;
+function setSpeed(idx) {
+  activeSpeedIdx = idx;
+  timeScale = SPEEDS[idx].scale;
+  paused = timeScale === 0;
+  speedButtons.forEach((x, i) => x.classList.toggle('on', i === idx));
+}
+setSpeed(2);
+
+// ---------------------------------------------------------------- keyboard
+const helpEl = document.getElementById('help');
+function toggleHelp() {
+  helpEl.style.display = helpEl.style.display === 'block' ? 'none' : 'block';
+}
+const helpBtn = document.createElement('button');
+helpBtn.textContent = '?';
+helpBtn.addEventListener('click', toggleHelp);
+document.getElementById('tools').appendChild(helpBtn);
+window.addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.key === ' ') {
+    e.preventDefault();
+    setSpeed(activeSpeedIdx === 0 ? 2 : 0);
+  } else if (e.key === 'p' || e.key === 'P') {
+    photoBtn.click();
+  } else if (e.key === 'h' || e.key === 'H' || e.key === '?') {
+    toggleHelp();
+  } else if (e.key === 'm' || e.key === 'M') {
+    audioBtn.click();
+  } else if (e.key >= '1' && e.key <= '4') {
+    flyTo(...CAM_PRESETS[Number(e.key) - 1].slice(1));
+  } else if (e.key === 'f' || e.key === 'F') {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  }
+});
 
 function phaseName(h) {
   if (h < 5.5) return 'night';

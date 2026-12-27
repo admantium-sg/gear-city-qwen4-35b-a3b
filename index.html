@@ -45,6 +45,7 @@
   <div id="phase">booting</div>
   <div id="weather">clear</div>
   <div class="row" id="speeds"></div>
+  <div class="row" id="tools"></div>
 </div>
 <div id="hint">drag to orbit · right-drag to pan · scroll to zoom</div>
 <div id="nogl">Gear City needs WebGL to run.<br/>Please open it in a current browser with hardware acceleration enabled.</div>
@@ -1507,6 +1508,83 @@ let paused = false;
 const clock = new THREE.Clock();
 const simTime = () => ((DAY_START_H * 3600 + machineTime) / 3600) % 24;
 
+// ---------------------------------------------------------------- audio
+// a procedural score: the hum of the machine and the clank of meshing gears
+const audio = { ctx: null, master: null, on: false, nextClank: 0 };
+
+function buildAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return false;
+  const ctx = new Ctx();
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(ctx.destination);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 240;
+  const hum = ctx.createGain();
+  hum.gain.value = 0.09;
+  for (const f of [55, 82.5]) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = f;
+    o.connect(filter);
+    o.start();
+  }
+  filter.connect(hum);
+  hum.connect(master);
+  audio.ctx = ctx;
+  audio.master = master;
+  return true;
+}
+
+function clank(t, pitch) {
+  const ctx = audio.ctx;
+  const o = ctx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.value = pitch;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.22, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  o.connect(g);
+  g.connect(audio.master);
+  o.start(t);
+  o.stop(t + 0.25);
+  const o2 = ctx.createOscillator();
+  o2.type = 'square';
+  o2.frequency.value = pitch * 2.76;
+  const g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(0.05, t + 0.003);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o2.connect(g2);
+  g2.connect(audio.master);
+  o2.start(t);
+  o2.stop(t + 0.15);
+}
+
+function updateAudio() {
+  if (!audio.on || !audio.ctx) return;
+  const now = audio.ctx.currentTime;
+  if (now >= audio.nextClank) {
+    audio.nextClank = now + 0.25 + rng() * 0.9;
+    clank(now, 140 + rng() * 220);
+  }
+}
+
+const audioBtn = document.createElement('button');
+audioBtn.textContent = '♪';
+audioBtn.title = 'sound on / off';
+audioBtn.addEventListener('click', () => {
+  if (!audio.ctx && !buildAudio()) return;
+  audio.on = !audio.on;
+  audio.master.gain.setTargetAtTime(audio.on ? 0.6 : 0, audio.ctx.currentTime, 0.1);
+  if (audio.on) audio.ctx.resume();
+  audioBtn.classList.toggle('on', audio.on);
+});
+document.getElementById('tools').appendChild(audioBtn);
+
 // ---------------------------------------------------------------- HUD
 const clockEl = document.getElementById('clock');
 const phaseEl = document.getElementById('phase');
@@ -1598,6 +1676,7 @@ function animate() {
   updateDayNight();
   updateWeather();
   updateWetness();
+  updateAudio();
   // refresh world matrices once, then place the instanced life on them
   scene.updateMatrixWorld();
   updateLife();

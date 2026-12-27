@@ -183,7 +183,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
 - [x] **F5 · Pigeons** — a flock of birds wheels over the plaza, flapping.
 - [x] **F6 · Fireflies** — glowing points drift over the streets after dusk
   and vanish at dawn.
-- [ ] **F7 · Procedural audio** — a WebAudio score: the hum of the machine,
+- [x] **F7 · Procedural audio** — a WebAudio score: the hum of the machine,
   the clank of meshing gears, the bell of the tower. Silent until the user
   asks for sound.
 - [ ] **F8 · Click to inspect** — clicking a shop, a landmark or a vehicle

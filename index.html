@@ -1073,6 +1073,64 @@ for (let i = 0; i < hoverCount; i++) {
   });
 }
 
+// ---------------------------------------------------------------- pigeons
+// a flock wheels over the plaza, the wings flapping on their own beat
+const birdCount = 24;
+const birdBodyGeo = (() => {
+  const b = new THREE.ConeGeometry(0.12, 0.55, 6);
+  b.rotateX(Math.PI / 2);
+  return b;
+})();
+const birdWingGeo = (() => {
+  const w = new THREE.BoxGeometry(0.5, 0.03, 0.3);
+  w.translate(0.25, 0, 0);
+  return w;
+})();
+const birdMat = new THREE.MeshStandardMaterial({ color: 0x3c3a44, metalness: 0.1, roughness: 0.85 });
+const birdInst = new THREE.InstancedMesh(birdBodyGeo, birdMat, birdCount);
+const birdWingInst = new THREE.InstancedMesh(birdWingGeo, birdMat, birdCount * 2);
+birdInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+birdWingInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+birdInst.frustumCulled = false;
+birdWingInst.frustumCulled = false;
+scene.add(birdInst, birdWingInst);
+const birds = [];
+for (let i = 0; i < birdCount; i++) {
+  birds.push({
+    r: 18 + rng() * 22,
+    y: 27 + rng() * 7,
+    speed: 0.25 + rng() * 0.25,
+    phase: rng() * Math.PI * 2,
+  });
+}
+const _bm = new THREE.Matrix4();
+const _bw = new THREE.Matrix4();
+
+function updateBirds() {
+  for (let i = 0; i < birdCount; i++) {
+    const b = birds[i];
+    const a = b.phase + b.speed * mechTime;
+    const r = b.r + Math.sin(mechTime * 0.5 + b.phase) * 4;
+    const y = b.y + Math.sin(mechTime * 1.3 + b.phase) * 1.6;
+    _q.setFromEuler(_e.set(0, -a - Math.PI / 2, 0));
+    _v.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    _local.compose(_v, _q, _one);
+    _bm.copy(_local);
+    birdInst.setMatrixAt(i, _bm);
+    const flap = Math.sin(mechTime * 9 + b.phase) * 0.65;
+    for (let s = 0; s < 2; s++) {
+      const side = s ? 1 : -1;
+      _q.setFromEuler(_e.set(0, 0, side * flap));
+      _v.set(0.08 * side, 0, 0);
+      _local.compose(_v, _q, _one);
+      _bw.multiplyMatrices(_bm, _local);
+      birdWingInst.setMatrixAt(i * 2 + s, _bw);
+    }
+  }
+  birdInst.instanceMatrix.needsUpdate = true;
+  birdWingInst.instanceMatrix.needsUpdate = true;
+}
+
 // the tram: three cars strung along the plaza's ring road
 const tramCars = [];
 for (let i = 0; i < 3; i++) {
@@ -1171,6 +1229,8 @@ function updateLife() {
   }
   hoverInst.instanceMatrix.needsUpdate = true;
   hoverLightInst.instanceMatrix.needsUpdate = true;
+
+  updateBirds();
 
   for (let i = 0; i < tramCars.length; i++) {
     const a = 0.6 + 0.08 * mechTime + i * (3.4 / 30);

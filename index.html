@@ -65,6 +65,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const CFG = {
   cityRadius: 190,        // bedplate radius
   dayLengthScale: 600,    // default: sim seconds per real second
+  mechScale: 0.02,        // machine speeds tuned so ×600 reads at human pace
   shadowSize: 2048,
   maxPixelRatio: 2,
 };
@@ -354,8 +355,9 @@ function buildAxles() {
 const rng = mulberry32(20260613);
 
 // keep room for the elevator towers and the barge viaduct columns
-reserved.push({ x: 95, z: 0, r: 14 }, { x: -70, z: 82, r: 14 }, { x: -70, z: -82, r: 14 });
-reserved.push({ x: 150, z: 0, r: 7 }, { x: -150, z: 0, r: 7 });
+reserved.push({ x: 95, z: 14, r: 14 }, { x: -70, z: 82, r: 14 }, { x: -70, z: -82, r: 14 });
+reserved.push({ x: 150, z: 0, r: 7 }, { x: -150, z: 0, r: 7 },
+              { x: 75, z: 0, r: 6 }, { x: -75, z: 0, r: 6 });
 
 // undercroft — the great slow wheels, the master drive
 const master = new Gear({
@@ -423,11 +425,198 @@ for (const [sx, sz] of [[88, -42], [-88, 42]]) {
 
 buildAxles();
 
+// ---------------------------------------------------------------- lateral motion: rack & pinion barge
+// a static viaduct crosses the street stratum; the market barge rides its
+// rack, pinions rolling without slip: theta = travel / pinion radius
+const BARGE = { amp: 120, omega: 0.0201, deckY: 33, pinionR: 2 };
+{
+  const rackGeos = [];
+  const beam = new THREE.BoxGeometry(284, 0.8, 8.5);
+  beam.translate(0, 28.6, 0);
+  rackGeos.push(beam);
+  const rackBack = new THREE.BoxGeometry(284, 1.2, 7.5);
+  rackBack.translate(0, 29.6, 0);
+  rackGeos.push(rackBack);
+  const pitch = Math.PI * 0.4;             // circular pitch of the m=0.4 rack
+  for (let x = -140; x <= 140; x += pitch) {
+    const tooth = new THREE.BoxGeometry(pitch * 0.45, 0.7, 7.5);
+    tooth.translate(x, 30.55, 0);
+    rackGeos.push(tooth);
+  }
+  for (const px of [-150, -75, 75, 150]) {
+    const col = new THREE.CylinderGeometry(1.7, 2.2, 28.6, 10);
+    col.translate(px, 14.3, 0);
+    rackGeos.push(col);
+  }
+  const viaduct = new THREE.Mesh(mergeGeometries(rackGeos), MAT.iron);
+  viaduct.castShadow = true;
+  viaduct.receiveShadow = true;
+  scene.add(viaduct);
+}
+
+const barge = new THREE.Group();
+const bargePinions = [];
+{
+  // deck rides above the rack; the four pinions hang beneath it and mesh
+  // with the rack teeth (pitch line at y=30.55 world)
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(22, 1, 9), MAT.dark);
+  deck.position.y = 2.9;
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  barge.add(deck);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(22, 0.25, 9.6), MAT.brass);
+  rail.position.y = 3.52;
+  barge.add(rail);
+  for (const px of [-8, 8]) {
+    for (const pz of [-3.4, 3.4]) {
+      const pinion = new THREE.Mesh(
+        gearGeometry(10, BARGE.pinionR, 1.1, 'z'), MAT.steel);
+      pinion.position.set(px, -0.45, pz);
+      pinion.castShadow = true;
+      barge.add(pinion);
+      bargePinions.push(pinion);
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.2, 0.7), MAT.iron);
+      bracket.position.set(px, 1.1, pz);
+      barge.add(bracket);
+    }
+  }
+  // market stalls and crates riding the deck
+  for (const [sx, sz] of [[-6, 1.8], [0, -2], [6, 1.8]]) {
+    const stall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 2.6), MAT.copper);
+    stall.position.set(sx, 4.5, sz);
+    stall.castShadow = true;
+    barge.add(stall);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 3.4), MAT.brass);
+    canopy.position.set(sx, 5.9, sz);
+    canopy.rotation.z = 0.12;
+    barge.add(canopy);
+  }
+  for (const [cx, cz] of [[-3, 2.6], [3.2, -2.4], [9, -1]]) {
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), MAT.iron);
+    crate.position.set(cx, 4.05, cz);
+    crate.rotation.y = cx;
+    crate.castShadow = true;
+    barge.add(crate);
+  }
+  barge.position.set(0, BARGE.deckY, 0);
+  scene.add(barge);
+}
+
+// ---------------------------------------------------------------- vertical motion: gear elevators
+// two cabins per tower, each the other's counterweight; the scroll sheave on
+// top turns with the cable: theta = cabin height / sheave radius
+const elevators = [];
+function buildElevator(x, z, phase) {
+  const group = new THREE.Group();
+  const col = new THREE.Mesh(new THREE.BoxGeometry(3, 52, 3), MAT.iron);
+  col.position.set(x, 26, z);
+  col.castShadow = true;
+  col.receiveShadow = true;
+  group.add(col);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 1.2, 12), MAT.brass);
+  cap.position.set(x, 52.6, z);
+  group.add(cap);
+
+  const sheave = new THREE.Mesh(gearGeometry(16, 2.5, 0.9, 'z'), MAT.steel);
+  sheave.position.set(x, 54.6, z);
+  sheave.castShadow = true;
+  group.add(sheave);
+
+  const cabins = [];
+  for (const side of [-1, 1]) {
+    const cx = x + side * 4.6;
+    for (const rs of [-2.4, 2.4]) {
+      const railMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 31, 0.28), MAT.steel);
+      railMesh.position.set(cx + rs, 35.5, z);
+      group.add(railMesh);
+    }
+    const cabin = new THREE.Group();
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 5), MAT.dark);
+    floor.castShadow = true;
+    floor.receiveShadow = true;
+    cabin.add(floor);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.3, 5.4), MAT.brass);
+    roof.position.y = 3.4;
+    cabin.add(roof);
+    for (const [px, pz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), MAT.iron);
+      post.position.set(px, 1.7, pz);
+      cabin.add(post);
+    }
+    cabin.position.set(cx, 35, z);
+    group.add(cabin);
+    cabins.push(cabin);
+  }
+  scene.add(group);
+  elevators.push({ sheave, cabins, phase, mid: 35.3, amp: 13.2, omega: 0.0524 });
+}
+buildElevator(95, 14, 0);
+buildElevator(-70, 82, Math.PI * 0.66);
+buildElevator(-70, -82, Math.PI * 1.33);
+
+// ---------------------------------------------------------------- crown: the great vertical wheel
+// the wheel stands on the crown platform; its rim pod sweeps the full circle
+// above the platform, so the pod orbit stays clear of everything below
+const CROWN_Y = 124;
+const crown = new THREE.Group();
+const crownWheel = new THREE.Mesh(gearGeometry(72, 26, 3, 'z'), MAT.brass);
+crownWheel.castShadow = true;
+crown.add(crownWheel);
+const wheelPod = new THREE.Group();
+{
+  const podBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 3.4), MAT.copper);
+  podBody.castShadow = true;
+  wheelPod.add(podBody);
+  const podRoof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 4), MAT.brass);
+  podRoof.position.y = 2;
+  podRoof.rotation.y = Math.PI / 4;
+  wheelPod.add(podRoof);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.4, 0.5), MAT.iron);
+  arm.position.y = -2.4;
+  wheelPod.add(arm);
+}
+crown.add(wheelPod);
+{
+  // platform top at world y=90; the pod's lowest point (92.7) clears it
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(44, 46, 2.4, 48), MAT.iron);
+  plat.position.y = -35.2;
+  plat.castShadow = true;
+  plat.receiveShadow = true;
+  crown.add(plat);
+  for (const s of [-1, 1]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(1.6, 40, 1.6), MAT.steel);
+    strut.position.set(s * 10, -17.6, 0);
+    strut.rotation.z = s * 0.52;
+    crown.add(strut);
+  }
+  const beaconMast = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 16, 8), MAT.iron);
+  beaconMast.position.set(34, -26, 20);
+  crown.add(beaconMast);
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(1.6, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0x331100, emissive: 0xff7722, emissiveIntensity: 0 })
+  );
+  beacon.position.set(34, -17.5, 20);
+  crown.add(beacon);
+  crown.userData.beacon = beacon;
+}
+crown.position.set(0, CROWN_Y, 0);
+scene.add(crown);
+
+// machine-room pairs churning on the crown platform, clear of the wheel plane
+for (const sz of [10, -10]) {
+  const g1 = new Gear({ teeth: 22, radius: 6.6, thickness: 1.4, material: MAT.steel, x: -24, y: 90.9, z: sz, omega: sz > 0 ? 0.09 : -0.09 });
+  const a = Math.atan2(sz > 0 ? 2.6 : -2.6, 10.6);
+  const g2 = new Gear({ teeth: 15, radius: 4.5, thickness: 1.4, material: MAT.copper, x: -24 + Math.cos(a) * 11.1, y: 90.9, z: sz + Math.sin(a) * 11.1, omega: 0 });
+  meshWith(g2, g1, a);
+}
+
 // ---------------------------------------------------------------- simulation clock
 // machineTime is the one clock of the city: gears, vehicles and people all
 // read from it, and the time of day is derived from it. Pause freezes all.
 const DAY_START_H = 9.25;
-let machineTime = 0;                       // sim seconds since boot
+let machineTime = 0;                       // sim seconds since boot (day/night)
+let mechTime = 0;                          // machine seconds (gears, motion)
 let timeScale = CFG.dayLengthScale;
 let paused = false;
 const clock = new THREE.Clock();
@@ -484,10 +673,32 @@ window.addEventListener('resize', onResize);
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.1);
-  if (!paused) machineTime += dt * timeScale;
-  for (const g of gears) {
-    g.spin.rotation[g.axis] = g.angle0 + g.omega * machineTime;
+  if (!paused) {
+    machineTime += dt * timeScale;
+    mechTime += dt * timeScale * CFG.mechScale;
   }
+  for (const g of gears) {
+    g.spin.rotation[g.axis] = g.angle0 + g.omega * mechTime;
+  }
+
+  // rack & pinion barge
+  const bx = BARGE.amp * Math.sin(mechTime * BARGE.omega);
+  barge.position.x = bx;
+  for (const p of bargePinions) p.rotation.z = -bx / BARGE.pinionR;
+
+  // gear elevators — cabins pass each other, sheaves turn with the cable
+  for (const e of elevators) {
+    const s = Math.sin(mechTime * e.omega + e.phase);
+    e.cabins[0].position.y = e.mid + e.amp * s;
+    e.cabins[1].position.y = e.mid - e.amp * s;
+    e.sheave.rotation.z = (e.amp * s) / 2.5;
+  }
+
+  // crown wheel and its rim pod
+  crownWheel.rotation.z = 0.05 * mechTime;
+  const wa = 0.05 * mechTime + Math.PI / 2;
+  wheelPod.position.set(Math.cos(wa) * 30, Math.sin(wa) * 30, 0);
+  wheelPod.rotation.z = wa - Math.PI / 2;
   updateHud();
   if (intro) {
     const a = clock.elapsedTime * 0.05;

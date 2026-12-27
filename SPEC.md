@@ -190,7 +190,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
   names it in an info panel.
 - [x] **F9 · Camera presets** — HUD buttons fly the camera to the plaza, the
   Crown, the undercroft and the barge.
-- [ ] **F10 · Photo mode** — one button hides the HUD and writes the canvas
+- [x] **F10 · Photo mode** — one button hides the HUD and writes the canvas
   out as a PNG.
 - [ ] **F11 · Stats readout** — frames per second and the draw-call count in
   the HUD.

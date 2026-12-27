@@ -186,7 +186,7 @@ set keeps the constraints of section 2: one file, no assets, no build step.
 - [x] **F7 · Procedural audio** — a WebAudio score: the hum of the machine,
   the clank of meshing gears, the bell of the tower. Silent until the user
   asks for sound.
-- [ ] **F8 · Click to inspect** — clicking a shop, a landmark or a vehicle
+- [x] **F8 · Click to inspect** — clicking a shop, a landmark or a vehicle
   names it in an info panel.
 - [ ] **F9 · Camera presets** — HUD buttons fly the camera to the plaza, the
   Crown, the undercroft and the barge.

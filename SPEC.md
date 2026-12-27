@@ -113,3 +113,53 @@ around the arc.
 - **Nightlife.** The night district clusters neon signs, lampposts, a music
   hall with a pulsing facade, and steam plumes lit from below. Bloom makes the
   neon read as light, not paint.
+
+## 6. Day/night cycle and rendering
+
+**The clock.** One simulation time `t` (hours, 0–24) advances by
+`dt · timeScale`; HUD buttons offer pause / ×60 / ×600 / ×3600 so a full day
+takes from a minute to a few seconds. The HUD shows the clock and the phase
+(dawn/day/dusk/night).
+
+**Sky and sun.** A sun `DirectionalLight` and a moon light arc across the sky
+on tilted circular paths; their intensity, colour and shadow settings follow
+the sun elevation. The sky is a large inverted sphere with a vertex-coloured
+gradient shader driven by sun elevation (deep night navy → amber horizon →
+noon blue), plus a Points starfield that fades in at night and a moon disc.
+Fog colour tracks the sky so the city dissolves into the horizon at dusk.
+
+**Ignition.** A single `nightFactor` (0 by day, 1 deep night, smooth at
+dawn/dusk) drives everything artificial: window emissive intensity, neon
+signs, lamppost glow, vehicle headlights, steam plume lighting, and the
+bloom strength itself (higher at night). By day the city is metal and
+shadow; by night it is light.
+
+**Pipeline.** `EffectComposer`: RenderPass → UnrealBloomPass (threshold
+~0.85, strength animated with nightFactor) → OutputPass. Renderer: ACES
+filmic tone mapping, `PCFSoftShadowMap`, sRGB output. Environment: a small
+procedural scene (gradient sky + a few bright panels) baked once with
+`PMREMGenerator` for metal reflections.
+
+## 7. Interaction, HUD, performance
+
+- Camera: `OrbitControls` — orbit, pan, zoom, damping; starts on a slow
+  cinematic orbit that yields to the user on first input.
+- HUD: title, clock, time-speed buttons, hint line; WebGL context-loss
+  fallback message.
+- Budget: < 400 draw calls via instancing and merged static geometry;
+  shadow map 2048 covering the city core only; pixel ratio capped at 2;
+  no per-frame allocation in the hot loop (pre-allocated vectors, cached
+  geometries/materials).
+
+## 8. File structure (inside index.html)
+
+1. `<head>`: meta, title, CSS (HUD, hint, fallback).
+2. `<body>`: HUD markup, `#nogl` fallback, import map, one `<script
+   type="module">`.
+3. Module order: config/constants → procedural textures → gear builder →
+   gear-system solver → city layout (layers, racks, elevators) → shops and
+   props → people and vehicles → sky/day-night → environment and composer →
+   input/HUD → main loop.
+
+Each section is written to be independently readable; the whole file remains
+one `<script type="module">` so the CI gate's parse check covers all of it.

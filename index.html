@@ -45,6 +45,10 @@
   #card h2 { margin: 0 24px 6px 0; font-size: 14px; letter-spacing: .1em; }
   #card p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #c3cddd; }
   #cardClose { position: absolute; top: 8px; right: 8px; padding: 1px 7px; }
+  #minimap {
+    position: fixed; left: 12px; bottom: 12px; z-index: 10;
+    border-radius: 12px; pointer-events: none;
+  }
   #bars { position: fixed; inset: 0; z-index: 9; pointer-events: none; display: none; }
   #bars .bar { position: absolute; left: 0; right: 0; height: 9vh; background: #000; }
   #bars .top { top: 0; }
@@ -53,7 +57,7 @@
     position: fixed; bottom: calc(9vh + 12px); left: 50%; transform: translateX(-50%);
     z-index: 11; display: none; gap: 8px;
   }
-  body.photo #hud, body.photo #hint { display: none; }
+  body.photo #hud, body.photo #hint, body.photo #minimap { display: none; }
   body.photo #card { display: none !important; }
   body.photo #bars { display: block; }
   body.photo #photoBar { display: flex; }
@@ -67,6 +71,7 @@
   <div class="row" id="speeds"></div>
 </div>
 <div id="hint">drag to orbit · right-drag to pan · scroll to zoom · click a sign to read it</div>
+<canvas id="minimap" width="150" height="150"></canvas>
 <div id="card">
   <button id="cardClose" title="close">✕</button>
   <h2 id="cardName"></h2>
@@ -2086,6 +2091,52 @@ function savePhoto() {
   a.click();
 }
 
+// ---------------------------------------------------------------- minimap
+// a top-down chart of the city — bedplate, plaza, ring gears, crown and
+// coil — with the camera's position and heading as a little wedge
+const mini = document.getElementById('minimap');
+const mctx = mini.getContext('2d');
+const MINI_R = 190;                        // the city radius, in world units
+const _miniDir = new THREE.Vector3();
+
+function drawMinimap() {
+  const w = mini.width, c = w / 2;
+  const s = (c - 6) / MINI_R;             // world → map scale
+  mctx.clearRect(0, 0, w, w);
+  mctx.fillStyle = 'rgba(10,13,20,.82)';
+  mctx.beginPath(); mctx.arc(c, c, c - 2, 0, Math.PI * 2); mctx.fill();
+  mctx.strokeStyle = 'rgba(232,237,245,.25)';
+  mctx.lineWidth = 1;
+  mctx.stroke();
+  // the plaza and the ring gears that drive it
+  mctx.fillStyle = 'rgba(255,207,110,.16)';
+  mctx.beginPath(); mctx.arc(c, c, plaza.radius * s, 0, Math.PI * 2); mctx.fill();
+  mctx.fillStyle = 'rgba(232,237,245,.20)';
+  for (const g of ringGears) {
+    mctx.beginPath();
+    mctx.arc(c + g.spin.position.x * s, c + g.spin.position.z * s, g.radius * s * 0.85, 0, Math.PI * 2);
+    mctx.fill();
+  }
+  // landmarks
+  mctx.fillStyle = '#ffcf6e';
+  mctx.beginPath(); mctx.arc(c, c, 2.5, 0, Math.PI * 2); mctx.fill();      // the crown
+  mctx.fillStyle = '#9fd4ff';
+  mctx.beginPath(); mctx.arc(c + 20 * s, c - 18 * s, 2, 0, Math.PI * 2); mctx.fill();  // the tesla coil
+  // the camera: a wedge at its position, clamped to the rim when it roams far
+  camera.getWorldDirection(_miniDir);
+  let mx = camera.position.x * s, my = camera.position.z * s;
+  const d = Math.hypot(mx, my);
+  if (d > c - 8) { mx *= (c - 8) / d; my *= (c - 8) / d; }
+  const px = c + mx, py = c + my;
+  const ang = Math.atan2(_miniDir.z, _miniDir.x);
+  mctx.fillStyle = '#9fd4ff';
+  mctx.beginPath();
+  mctx.moveTo(px + Math.cos(ang) * 7, py + Math.sin(ang) * 7);
+  mctx.lineTo(px + Math.cos(ang + 2.5) * 4.5, py + Math.sin(ang + 2.5) * 4.5);
+  mctx.lineTo(px + Math.cos(ang - 2.5) * 4.5, py + Math.sin(ang - 2.5) * 4.5);
+  mctx.closePath(); mctx.fill();
+}
+
 
 function phaseName(h) {
   if (h < 5.5) return 'night';
@@ -2156,6 +2207,7 @@ function animate() {
   updateHud();
   updateTour(dt);
   updateFly(dt);
+  drawMinimap();
   if (intro) {
     const a = clock.elapsedTime * 0.05;
     camera.position.x = Math.cos(a) * 260;

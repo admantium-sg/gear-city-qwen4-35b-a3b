@@ -200,7 +200,7 @@ list when its pull request is merged.
   steam hiss.
 - [x] **Gear rain** — now and then a shower of golden cogs tumbles from the
   crown and bounces on the streets.
-- [ ] **Animated neon** — the night district's neon chases and flickers, and
+- [x] **Animated neon** — the night district's neon chases and flickers, and
   a marquee scrolls its message.
 - [ ] **Sky islands** — small gear-islands drift and bob above the city,
   trailing steam.

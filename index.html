@@ -2298,6 +2298,84 @@ function updateBell(dt) {
   }
 }
 
+// ---------------------------------------------------------------- city ambience
+// a toggleable hum of the machine: low rumble and steam hiss, both
+// synthesised — no samples, just oscillators and noise behind filters
+const humBtn = document.createElement('button');
+humBtn.textContent = 'hum';
+humBtn.addEventListener('click', toggleHum);
+speedsEl.appendChild(humBtn);
+
+let hum = null;   // built on the first press, then only faded in and out
+
+function buildHum() {
+  const ctx = ensureAudio();
+  if (!ctx) return null;
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(ctx.destination);
+  // the rumble: two detuned low sines, slowly breathing
+  const rumble = ctx.createGain();
+  rumble.gain.value = 0.5;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 140;
+  rumble.connect(lp);
+  lp.connect(master);
+  for (const f of [48, 55.5]) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = f;
+    o.connect(rumble);
+    o.start();
+  }
+  const breathe = ctx.createOscillator();          // 0.08 Hz swell
+  breathe.frequency.value = 0.08;
+  const breatheDepth = ctx.createGain();
+  breatheDepth.gain.value = 0.2;
+  breathe.connect(breatheDepth);
+  breatheDepth.connect(rumble.gain);
+  breathe.start();
+  // the hiss: looping white noise through a bandpass, gusting slowly
+  const len = ctx.sampleRate * 2;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buf;
+  noise.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 4200;
+  bp.Q.value = 0.8;
+  const hiss = ctx.createGain();
+  hiss.gain.value = 0.16;
+  noise.connect(bp);
+  bp.connect(hiss);
+  hiss.connect(master);
+  noise.start();
+  const gust = ctx.createOscillator();             // 0.13 Hz gusts
+  gust.frequency.value = 0.13;
+  const gustDepth = ctx.createGain();
+  gustDepth.gain.value = 0.07;
+  gust.connect(gustDepth);
+  gustDepth.connect(hiss.gain);
+  gust.start();
+  return { ctx, master };
+}
+
+function toggleHum() {
+  if (!hum) {
+    hum = buildHum();
+    if (!hum) return;                              // no audio available
+  }
+  const on = humBtn.classList.toggle('on');
+  const t = hum.ctx.currentTime;
+  hum.master.gain.cancelScheduledValues(t);
+  hum.master.gain.setValueAtTime(hum.master.gain.value, t);
+  hum.master.gain.linearRampToValueAtTime(on ? 0.35 : 0, t + (on ? 1.2 : 0.4));
+}
+
 
 function phaseName(h) {
   if (h < 5.5) return 'night';

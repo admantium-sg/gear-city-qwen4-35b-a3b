@@ -198,7 +198,7 @@ list when its pull request is merged.
   and a ripple of light.
 - [x] **City ambience** — a toggleable hum of the machine: low rumble and
   steam hiss.
-- [ ] **Gear rain** — now and then a shower of golden cogs tumbles from the
+- [x] **Gear rain** — now and then a shower of golden cogs tumbles from the
   crown and bounces on the streets.
 - [ ] **Animated neon** — the night district's neon chases and flickers, and
   a marquee scrolls its message.

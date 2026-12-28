@@ -35,7 +35,7 @@ Inspiration: [Gear City Reddit](https://www.reddit.com/r/LocalLLaMA/comments/1yf
   --threads 6
   ```
 
-- Tokens: Read `TBD`, Write `TBD`
+- Tokens: Read `259tps`, Write `36tps`
 - Harness: pi v1.10.0
 - Skill: ponytail — lazy senior dev mode, level: full
 - Skill: gh-pr — commit on a branch, push, open/update GitHub PR
@@ -49,7 +49,7 @@ Prompt 1:
 
 Prompt 2:
 
-  > Imagine 20 other features that would make Gear City even more exciting. Put them in SPEC.md as a "New Features" section. Then build each feature one by one, and mark each completed feature in SPEC.md. Use the gh-pr skill to create a feature branch, commit, push, create a PR, review, merge, and check that the new release is there.
+  > Imagine 20 other features that would make Gear City even more exciting. First, create a feature banch, and add all envisioned features in SPEC.md as a "New Features" section. Then, for each feature, open dedicated feature branches and build them one by one. Also mark each completed feature in SPEC.md. Use the gh-pr skill to create a feature branch, commit, push, create a PR, review, merge, and check that the new release is there.
 
 Prompt 3:
 

@@ -196,7 +196,7 @@ list when its pull request is merged.
   remembered between visits.
 - [x] **The great bell** — the crown bell tolls every sim hour, with sound
   and a ripple of light.
-- [ ] **City ambience** — a toggleable hum of the machine: low rumble and
+- [x] **City ambience** — a toggleable hum of the machine: low rumble and
   steam hiss.
 - [ ] **Gear rain** — now and then a shower of golden cogs tumbles from the
   crown and bounces on the streets.

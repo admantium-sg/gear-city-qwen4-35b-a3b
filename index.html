@@ -69,6 +69,7 @@
   <div id="clock">--:--</div>
   <div id="phase">booting</div>
   <div class="row" id="speeds"></div>
+  <div class="row" id="quality"></div>
 </div>
 <div id="hint">drag to orbit · right-drag to pan · scroll to zoom · click a sign to read it</div>
 <canvas id="minimap" width="150" height="150"></canvas>
@@ -1938,6 +1939,52 @@ const speedButtons = SPEEDS.map((s) => {
   return b;
 });
 speedButtons[2].classList.add('on');
+
+// ---------------------------------------------------------------- settings
+// quality presets and the time speed, remembered between visits
+const QUALITY = {
+  low:  { pr: 1,   shadow: 512 },
+  med:  { pr: 1.5, shadow: 1024 },
+  high: { pr: 2,   shadow: 2048 },
+};
+let qualityName = 'high';
+const qualityEl = document.getElementById('quality');
+const qualityButtons = Object.keys(QUALITY).map((name) => {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.addEventListener('click', () => applyQuality(name));
+  qualityEl.appendChild(b);
+  return b;
+});
+
+function applyQuality(name) {
+  qualityName = name;
+  const q = QUALITY[name];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pr));
+  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  sun.shadow.mapSize.set(q.shadow, q.shadow);
+  qualityButtons.forEach((b, i) => b.classList.toggle('on', Object.keys(QUALITY)[i] === name));
+  onResize();
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem('gear-city-settings', JSON.stringify({
+      quality: qualityName,
+      speed: speedButtons.findIndex((b) => b.classList.contains('on')),
+    }));
+  } catch (e) { /* storage can be unavailable — the city just forgets */ }
+}
+speedsEl.addEventListener('click', saveSettings);   // the speed buttons save their own state
+
+// between visits: quality and speed come back the way they were left
+(function restoreSettings() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('gear-city-settings')); } catch (e) {}
+  applyQuality(saved && QUALITY[saved.quality] ? saved.quality : 'high');
+  const si = saved && Number.isInteger(saved.speed) ? saved.speed : 2;
+  if (speedButtons[si]) speedButtons[si].click();
+})();
 
 // ---------------------------------------------------------------- cinematic tour
 // tour mode flies the camera past the landmarks, one after another; any

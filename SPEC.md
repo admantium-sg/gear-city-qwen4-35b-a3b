@@ -192,7 +192,7 @@ list when its pull request is merged.
 - [x] **Photo mode** — hide the HUD, add letterbox bars, save a PNG snapshot.
 - [x] **Minimap** — a top-down chart of the city with the camera's position
   and heading.
-- [ ] **Saved settings & quality** — quality presets and the time speed,
+- [x] **Saved settings & quality** — quality presets and the time speed,
   remembered between visits.
 - [ ] **The great bell** — the crown bell tolls every sim hour, with sound
   and a ripple of light.

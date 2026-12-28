@@ -2184,6 +2184,120 @@ function drawMinimap() {
   mctx.closePath(); mctx.fill();
 }
 
+// ---------------------------------------------------------------- the great bell
+// the crown bell tolls every sim hour: a lathed brass bell on a gallows over
+// the platform, a procedural Web Audio toll, and a ripple of light
+const BELL_X = -16, BELL_Y = 98.4, BELL_Z = 16;
+const bellPivot = new THREE.Group();
+bellPivot.position.set(BELL_X, BELL_Y, BELL_Z);
+scene.add(bellPivot);
+let bellMesh;
+{
+  for (const s of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 9, 8), MAT.iron);
+    post.position.set(BELL_X + s * 2.6, 94.5, BELL_Z);
+    post.castShadow = true;
+    scene.add(post);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.55, 0.55), MAT.iron);
+  beam.position.set(BELL_X, 98.9, BELL_Z);
+  beam.castShadow = true;
+  scene.add(beam);
+  const pts = [];
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    pts.push(new THREE.Vector2(0.3 + 2.3 * t * t, -3.4 * t));
+  }
+  pts.push(new THREE.Vector2(2.95, -3.15));            // the lip kicks out
+  const bellMat = MAT.brass.clone();
+  bellMat.side = THREE.DoubleSide;
+  bellMesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), bellMat);
+  bellMesh.castShadow = true;
+  bellPivot.add(bellMesh);
+}
+inspect(bellMesh, 'The Great Bell',
+  'It tolls once for every hour that passes over the city. The keepers say the '
+  + 'last toll was cast from the first gear the city ever turned, and that it '
+  + 'will ring until the teeth wear smooth.');
+
+// a ripple of light: four pooled rings, expanding and fading from the bell
+const bellRings = [];
+for (let i = 0; i < 4; i++) {
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(1, 0.08, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffcf6e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  m.rotation.x = Math.PI / 2;
+  m.position.set(BELL_X, BELL_Y - 1.6, BELL_Z);
+  m.visible = false;
+  m.frustumCulled = false;
+  scene.add(m);
+  bellRings.push({ mesh: m, t: Infinity });
+}
+let bellRingIdx = 0;
+
+// the toll itself: a few inharmonic sine partials with exponential decays —
+// no samples, just physics-shaped sines
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { return null; }
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+window.addEventListener('pointerdown', ensureAudio);   // browsers want a gesture before sound
+const BELL_PARTIALS = [[1, 0.5], [2.0, 0.24], [2.92, 0.13], [4.16, 0.07], [5.43, 0.045]];
+function tollBell() {
+  const ctx = ensureAudio();
+  if (!ctx || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime;
+  for (const [mul, amp] of BELL_PARTIALS) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = 174 * mul * (1 + (Math.random() - 0.5) * 0.006);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(amp * 0.16, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.5 / Math.sqrt(mul));
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(t0);
+    o.stop(t0 + 6);
+  }
+}
+
+let lastHour = Math.floor(simTime());
+let lastTollAt = -1e9;
+let bellSwing = 0;
+function updateBell(dt) {
+  const h = Math.floor(simTime());
+  if (h !== lastHour) {
+    lastHour = h;
+    // ×3600 turns sim hours into seconds — never machine-gun the bell
+    if (clock.elapsedTime - lastTollAt > 0.8) {
+      lastTollAt = clock.elapsedTime;
+      tollBell();
+      const r = bellRings[bellRingIdx];
+      bellRingIdx = (bellRingIdx + 1) % bellRings.length;
+      r.t = 0;
+      r.mesh.visible = true;
+      bellSwing = 1;
+    }
+  }
+  bellSwing *= Math.exp(-dt * 0.9);
+  bellPivot.rotation.z = Math.sin(clock.elapsedTime * 8.5) * 0.45 * bellSwing;
+  for (const r of bellRings) {
+    if (r.t === Infinity) continue;
+    r.t += dt / 2.2;
+    if (r.t >= 1) { r.t = Infinity; r.mesh.visible = false; continue; }
+    const s = 1 + r.t * 16;
+    r.mesh.scale.set(s, s, 1);
+    r.mesh.material.opacity = 0.65 * (1 - r.t);
+  }
+}
+
 
 function phaseName(h) {
   if (h < 5.5) return 'night';
@@ -2255,6 +2369,7 @@ function animate() {
   updateTour(dt);
   updateFly(dt);
   drawMinimap();
+  updateBell(dt);
   if (intro) {
     const a = clock.elapsedTime * 0.05;
     camera.position.x = Math.cos(a) * 260;

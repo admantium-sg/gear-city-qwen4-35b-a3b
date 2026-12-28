@@ -194,7 +194,7 @@ list when its pull request is merged.
   and heading.
 - [x] **Saved settings & quality** — quality presets and the time speed,
   remembered between visits.
-- [ ] **The great bell** — the crown bell tolls every sim hour, with sound
+- [x] **The great bell** — the crown bell tolls every sim hour, with sound
   and a ripple of light.
 - [ ] **City ambience** — a toggleable hum of the machine: low rumble and
   steam hiss.

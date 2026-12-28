@@ -2567,6 +2567,94 @@ function updateIslands(dt) {
   }
 }
 
+// ---------------------------------------------------------------- elevator ride
+// step into a cabin of the city's gear elevators and ride it: board the
+// climbing cabin, drift up through midtown with the riders, and come back
+// down with the counterweight — the strata sliding past the window
+const ride = { on: false, phase: '', t: 0, cabin: null, wasTop: false, from: new THREE.Vector3() };
+const rideBtn = document.createElement('button');
+rideBtn.textContent = 'ride';
+rideBtn.addEventListener('click', () => (ride.on ? rideEnd() : rideStart()));
+speedsEl.appendChild(rideBtn);
+const hintEl = document.getElementById('hint');
+const HINT_DEFAULT = hintEl.textContent;
+const _rideSeat = new THREE.Vector3();
+const _rideLook = new THREE.Vector3();
+
+function stratumName(y) {
+  if (y < 30) return 'the street level';
+  if (y < 60) return 'midtown';
+  return 'the crown';
+}
+function rideStart() {
+  if (tour.on) tourEnd();
+  if (fly.on) flyEnd();
+  // pick the cabin that is climbing and has the most headroom; if none is,
+  // take the one climbing least badly
+  let best = null;
+  for (const e of elevators) {
+    const climb = Math.cos(mechTime * e.omega + e.phase);
+    for (let i = 0; i < 2; i++) {
+      const up = i === 0 ? climb : -climb;        // cabin 0 rises when the sine rises
+      if (up <= 0.05) continue;
+      const y = e.cabins[i].position.y;
+      if (!best || y < best.y) best = { cabin: e.cabins[i], y };
+    }
+  }
+  if (!best) {
+    const e = elevators[0];
+    best = { cabin: e.cabins[climbDir(e) > 0 ? 0 : 1], y: 0 };
+  }
+  ride.cabin = best.cabin;
+  ride.on = true;
+  ride.phase = 'board';
+  ride.t = 0;
+  ride.wasTop = false;
+  ride.from.copy(camera.position);
+  controls.enabled = false;
+  intro = false;
+  hintEl.textContent = 'stepping into the gear elevator…';
+  rideBtn.classList.add('on');
+}
+function climbDir(e) {
+  return Math.cos(mechTime * e.omega + e.phase) > 0 ? 1 : -1;
+}
+function rideEnd() {
+  ride.on = false;
+  controls.enabled = true;
+  camera.getWorldDirection(_rideLook);            // orbit around a point ahead,
+  controls.target.copy(camera.position).addScaledVector(_rideLook, 60);  // so the handover feels natural
+  hintEl.textContent = HINT_DEFAULT;
+  rideBtn.classList.remove('on');
+}
+window.addEventListener('keydown', (e) => { if (ride.on && e.code === 'Escape') rideEnd(); });
+renderer.domElement.addEventListener('pointerdown', () => { if (ride.on) rideEnd(); });
+renderer.domElement.addEventListener('wheel', () => { if (ride.on) rideEnd(); }, { passive: true });
+
+function updateRide(dt) {
+  if (!ride.on) return;
+  ride.t += dt;
+  const cp = ride.cabin.position;                 // the elevator groups sit at the origin
+  const seat = _rideSeat.set(cp.x + 1.3, cp.y + 1.9, cp.z + 1.3);   // a corner, clear of the riders
+  if (ride.phase === 'board') {
+    const k = Math.min(1, ride.t / 1.6);
+    const e = k * k * (3 - 2 * k);
+    camera.position.lerpVectors(ride.from, seat, e);
+    _rideLook.set(0, cp.y + 4, 0);               // the city, straight ahead
+    camera.lookAt(_rideLook);
+    controls.target.copy(_rideLook);
+    if (k >= 1) { ride.phase = 'ride'; ride.t = 0; }
+    return;
+  }
+  camera.position.copy(seat);
+  _rideLook.set(0, cp.y + 4, 0);
+  camera.lookAt(_rideLook);
+  controls.target.copy(_rideLook);
+  hintEl.textContent = 'riding — ' + stratumName(cp.y);
+  if (cp.y >= 47) ride.wasTop = true;
+  if (ride.wasTop && cp.y < 24) rideEnd();       // one full up-and-back, hand over at the bottom
+}
+
 
 function phaseName(h) {
   if (h < 5.5) return 'night';
@@ -2642,6 +2730,7 @@ function animate() {
   updateGearRain(dt);
   updateNeon(dt);
   updateIslands(dt);
+  updateRide(dt);
   if (intro) {
     const a = clock.elapsedTime * 0.05;
     camera.position.x = Math.cos(a) * 260;

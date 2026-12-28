@@ -204,5 +204,5 @@ list when its pull request is merged.
   a marquee scrolls its message.
 - [x] **Sky islands** — small gear-islands drift and bob above the city,
   trailing steam.
-- [ ] **Elevator ride** — step into a gear elevator and ride it up through
+- [x] **Elevator ride** — step into a gear elevator and ride it up through
   the strata.

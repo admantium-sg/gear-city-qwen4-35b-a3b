@@ -2450,6 +2450,58 @@ function updateGearRain(dt) {
   }
 }
 
+// ---------------------------------------------------------------- animated neon
+// the night district's tubes chase a pulse around the ring and now and then
+// a tube stutters; the music hall's marquee scrolls its message
+const rngN = mulberry32(6261);
+const neonDip = IGNITE.neon.map(() => 0);
+
+const MARQ_MSG = 'THE MAINSTEEL  ·  TONIGHT: THE ESCAPEMENT ORCHESTRA  ·  ALL GEARS WELCOME  ·  ';
+const marqueeTex = (() => {
+  const c = document.createElement('canvas');
+  const probe = c.getContext('2d');
+  probe.font = 'bold 44px Georgia, serif';
+  const tw = Math.ceil(probe.measureText(MARQ_MSG).width);
+  c.width = tw;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#141008';
+  ctx.fillRect(0, 0, tw, 64);
+  ctx.fillStyle = '#ffcf7d';
+  ctx.font = 'bold 44px Georgia, serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(MARQ_MSG, 0, 34);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;          // the message tiles, so it scrolls seamlessly
+  t.anisotropy = 4;
+  return t;
+})();
+const MARQ_W = 12;
+const marqueeMat = new THREE.MeshStandardMaterial({
+  map: marqueeTex, emissiveMap: marqueeTex, emissive: 0xffffff, emissiveIntensity: 0, color: 0x0a0a0a,
+});
+IGNITE.signs.push(marqueeMat);              // lights with the rest of the signs
+const marquee = new THREE.Mesh(
+  new THREE.PlaneGeometry(MARQ_W, (64 * MARQ_W) / marqueeTex.image.width), marqueeMat);
+marquee.position.set(Math.cos(1.05) * 12.5, STREET_TOP + 5.9, Math.sin(1.05) * 12.5);
+marquee.rotation.y = Math.PI / 2 - 1.05;    // faces the street, like the hall below
+ringGears[0].spin.add(marquee);
+
+function updateNeon(dt) {
+  const t = clock.elapsedTime;
+  const n = IGNITE.neon.length;
+  for (let i = 0; i < n; i++) {
+    // a pulse chases around the ring; now and then a tube stutters
+    const chase = Math.pow(Math.max(0, Math.sin(t * 2.4 - (i / n) * Math.PI * 2)), 3);
+    let f = 1;
+    if (neonDip[i] > 0) { neonDip[i] -= dt; f = 0.22; }
+    else if (rngN() < dt * 0.5) neonDip[i] = 0.05 + rngN() * 0.12;
+    IGNITE.neon[i].emissiveIntensity = nightFactor * (1.4 + 2.4 * chase) * f;
+  }
+  marqueeTex.offset.x = (t * 0.045) % 1;
+}
+
 
 function phaseName(h) {
   if (h < 5.5) return 'night';
@@ -2523,6 +2575,7 @@ function animate() {
   drawMinimap();
   updateBell(dt);
   updateGearRain(dt);
+  updateNeon(dt);
   if (intro) {
     const a = clock.elapsedTime * 0.05;
     camera.position.x = Math.cos(a) * 260;

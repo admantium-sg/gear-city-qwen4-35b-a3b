@@ -2502,6 +2502,71 @@ function updateNeon(dt) {
   marqueeTex.offset.x = (t * 0.045) % 1;
 }
 
+// ---------------------------------------------------------------- sky islands
+// small gear-islands drift and bob above the city, trailing steam
+const rngI = mulberry32(7373);
+const islands = [];
+for (let i = 0; i < 3; i++) {
+  const g = new THREE.Group();
+  const r = 6 + rngI() * 4;
+  g.add(new THREE.Mesh(gearGeometry(16, r, 1.6, 'y'), MAT.iron));
+  const towerH = 3 + rngI() * 3;
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(2.4, towerH, 2.4), GEAR_MATS[i % 4]);
+  tower.position.y = 0.8 + towerH / 2;
+  g.add(tower);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.6, 4), MAT.brass);
+  roof.position.y = 0.8 + towerH + 0.8;
+  roof.rotation.y = Math.PI / 4;
+  g.add(roof);
+  // a tail of steam puffs, lives staggered so the trail never ends
+  const puffs = [];
+  for (let p = 0; p < 5; p++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: steamTexture, transparent: true, opacity: 0, depthWrite: false,
+    }));
+    scene.add(s);
+    puffs.push({ s, life: p / 5 });
+  }
+  scene.add(g);
+  islands.push({
+    g, puffs,
+    radius: 118 + rngI() * 48,
+    y0: 152 + rngI() * 34,
+    a0: rngI() * Math.PI * 2,
+    speed: (0.02 + rngI() * 0.02) * (i % 2 ? 1 : -1),
+    bobF: 0.15 + rngI() * 0.12,
+    ph: rngI() * Math.PI * 2,
+    spin: (rngI() - 0.5) * 0.1,
+  });
+}
+
+function updateIslands(dt) {
+  const t = clock.elapsedTime;
+  for (const il of islands) {
+    const a = il.a0 + t * il.speed;
+    const x = Math.cos(a) * il.radius;
+    const z = Math.sin(a) * il.radius;
+    const y = il.y0 + Math.sin(t * il.bobF + il.ph) * 2.5;
+    il.g.position.set(x, y, z);
+    il.g.rotation.y = t * il.spin;
+    // the steam trails from the island's back edge, rising and fading
+    const back = il.speed >= 0 ? a - Math.PI / 2 : a + Math.PI / 2;
+    for (const p of il.puffs) {
+      p.life += dt / 4.5;
+      if (p.life >= 1) p.life -= 1;
+      const k = p.life;
+      p.s.position.set(
+        x + Math.cos(back) * 3 + Math.sin(k * 9 + il.ph) * 1.2,
+        y - 1 + k * 7,
+        z + Math.sin(back) * 3 + Math.cos(k * 7 + il.ph) * 1.2
+      );
+      const sc = 1.5 + k * 6;
+      p.s.scale.set(sc, sc, 1);
+      p.s.material.opacity = 0.3 * (1 - k) * Math.min(1, k * 6);
+    }
+  }
+}
+
 
 function phaseName(h) {
   if (h < 5.5) return 'night';
@@ -2576,6 +2641,7 @@ function animate() {
   updateBell(dt);
   updateGearRain(dt);
   updateNeon(dt);
+  updateIslands(dt);
   if (intro) {
     const a = clock.elapsedTime * 0.05;
     camera.position.x = Math.cos(a) * 260;

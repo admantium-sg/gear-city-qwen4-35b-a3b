@@ -202,7 +202,7 @@ list when its pull request is merged.
   crown and bounces on the streets.
 - [x] **Animated neon** — the night district's neon chases and flickers, and
   a marquee scrolls its message.
-- [ ] **Sky islands** — small gear-islands drift and bob above the city,
+- [x] **Sky islands** — small gear-islands drift and bob above the city,
   trailing steam.
 - [ ] **Elevator ride** — step into a gear elevator and ride it up through
   the strata.

@@ -591,9 +591,9 @@ function buildElevator(x, z, phase) {
     }
   }
   for (const side of [-1, 1]) {
-    for (const rs of [-2.4, 2.4]) {
-      const rail = new THREE.BoxGeometry(0.28, 31, 0.28);
-      rail.translate(x + side * 4.6 + rs, 35.5, z);
+    for (const rs of [-2.9, 2.9]) {
+      const rail = new THREE.BoxGeometry(0.28, 25.8, 0.28);
+      rail.translate(x + side * 4.6 + rs, 35.3, z);
       statics.push(rail);
     }
   }
@@ -1144,7 +1144,7 @@ function updateAirships() {
       Math.cos(a) * s.r,
       s.y + Math.sin(mechTime * 0.3 + s.phase) * 1.5,
       Math.sin(a) * s.r);
-    s.group.rotation.y = a + Math.PI / 2;   // nose along the course
+    s.group.rotation.y = -a - Math.sign(s.omega) * Math.PI / 2;   // nose along the course
     s.prop.rotation.x = mechTime * 16 + s.phase;
   }
 }
@@ -1686,9 +1686,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   pickNdc.set((e.clientX / window.innerWidth) * 2 - 1,
     -(e.clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pickNdc, camera);
-  const hits = raycaster.intersectObjects(inspectables.map((it) => it.mesh), false);
-  if (hits.length > 0) {
-    const item = inspectables.find((it) => it.mesh === hits[0].object);
+  const hits = raycaster.intersectObjects(inspectables.map((it) => it.mesh), true);
+  let item = null;
+  for (let o = hits.length > 0 ? hits[0].object : null; o && !item; o = o.parent) {
+    item = inspectables.find((it) => it.mesh === o) || null;
+  }
+  if (item) {
     cardNameEl.textContent = item.name;
     cardStoryEl.textContent = item.story;
     cardEl.style.display = 'block';
@@ -1952,7 +1955,7 @@ const qualityEl = document.getElementById('quality');
 const qualityButtons = Object.keys(QUALITY).map((name) => {
   const b = document.createElement('button');
   b.textContent = name;
-  b.addEventListener('click', () => applyQuality(name));
+  b.addEventListener('click', () => { applyQuality(name); saveSettings(); });
   qualityEl.appendChild(b);
   return b;
 });

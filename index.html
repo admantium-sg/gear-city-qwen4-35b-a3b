@@ -1686,9 +1686,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   pickNdc.set((e.clientX / window.innerWidth) * 2 - 1,
     -(e.clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pickNdc, camera);
-  const hits = raycaster.intersectObjects(inspectables.map((it) => it.mesh), false);
-  if (hits.length > 0) {
-    const item = inspectables.find((it) => it.mesh === hits[0].object);
+  const hits = raycaster.intersectObjects(inspectables.map((it) => it.mesh), true);
+  let item = null;
+  for (let o = hits.length > 0 ? hits[0].object : null; o && !item; o = o.parent) {
+    item = inspectables.find((it) => it.mesh === o) || null;
+  }
+  if (item) {
     cardNameEl.textContent = item.name;
     cardStoryEl.textContent = item.story;
     cardEl.style.display = 'block';

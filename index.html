@@ -591,9 +591,9 @@ function buildElevator(x, z, phase) {
     }
   }
   for (const side of [-1, 1]) {
-    for (const rs of [-2.4, 2.4]) {
-      const rail = new THREE.BoxGeometry(0.28, 31, 0.28);
-      rail.translate(x + side * 4.6 + rs, 35.5, z);
+    for (const rs of [-2.9, 2.9]) {
+      const rail = new THREE.BoxGeometry(0.28, 25.8, 0.28);
+      rail.translate(x + side * 4.6 + rs, 35.3, z);
       statics.push(rail);
     }
   }

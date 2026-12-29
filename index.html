@@ -1144,7 +1144,7 @@ function updateAirships() {
       Math.cos(a) * s.r,
       s.y + Math.sin(mechTime * 0.3 + s.phase) * 1.5,
       Math.sin(a) * s.r);
-    s.group.rotation.y = a + Math.PI / 2;   // nose along the course
+    s.group.rotation.y = -a - Math.sign(s.omega) * Math.PI / 2;   // nose along the course
     s.prop.rotation.x = mechTime * 16 + s.phase;
   }
 }

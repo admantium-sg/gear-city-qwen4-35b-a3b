@@ -1952,7 +1952,7 @@ const qualityEl = document.getElementById('quality');
 const qualityButtons = Object.keys(QUALITY).map((name) => {
   const b = document.createElement('button');
   b.textContent = name;
-  b.addEventListener('click', () => applyQuality(name));
+  b.addEventListener('click', () => { applyQuality(name); saveSettings(); });
   qualityEl.appendChild(b);
   return b;
 });

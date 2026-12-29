@@ -54,3 +54,7 @@ Prompt 2:
 Prompt 3:
 
   > Check the source code for any bugs. Work incrementally: discover, verify, then put them in BUGS.md with name, description, and code lines. Then, read BUGS.md, and one by one, fix the bug, mark it completed in BUGS.md, and commit the source code changes (do not commit BUGS.md). Use the gh-pr skill to create a feature branch, commit, push, create a PR, review, merge, and check that the new release is there.
+
+## Limitations
+
+- Prompt 3 resulted in an endless thinking loop, I needed to apply the auto-pi script to get wirking in small chunks of work
